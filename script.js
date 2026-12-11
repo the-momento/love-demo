@@ -949,7 +949,17 @@ if (roomRef) {
   let removedCloudItems = new Array();
 
   document.getElementById('closeEditModalBtn').addEventListener('click', () => editBackdrop.classList.remove('open'));
-  editBackdrop.addEventListener('click', (e) => { if (e.target === editBackdrop) editBackdrop.classList.remove('open'); });
+    let isMouseDownOnEditBackdrop = false;
+  editBackdrop.addEventListener('mousedown', (e) => {
+    isMouseDownOnEditBackdrop = (e.target === editBackdrop);
+  });
+  editBackdrop.addEventListener('mouseup', (e) => {
+    if (isMouseDownOnEditBackdrop && e.target === editBackdrop) {
+      editBackdrop.classList.remove('open');
+    }
+    isMouseDownOnEditBackdrop = false;
+  });
+
 
   function renderEditMediaList() {
     const listEl = document.getElementById('editExistingMediaList');
