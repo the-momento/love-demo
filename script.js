@@ -401,6 +401,27 @@ document.getElementById('lbNextBtn').addEventListener('click', () => {
 
 
 
+let currentBgImageUrl = '';
+let currentBgPublicId = '';
+let currentBgOpacity = 25;
+
+function applyCustomBackground(url, opacityPercent) {
+  const bgLayer = document.getElementById('custom-bg-layer');
+  currentBgImageUrl = url || '';
+  currentBgOpacity = (opacityPercent !== undefined && opacityPercent !== null) ? Number(opacityPercent) : 25;
+
+  if (bgLayer) {
+    if (currentBgImageUrl) {
+      bgLayer.style.backgroundImage = "url('" + currentBgImageUrl + "')";
+      document.body.classList.add('has-custom-bg');
+    } else {
+      bgLayer.style.backgroundImage = 'none';
+      document.body.classList.remove('has-custom-bg');
+    }
+    bgLayer.style.opacity = (currentBgOpacity / 100).toFixed(2);
+  }
+}
+
 if (roomRef) {
   roomRef.onSnapshot((doc) => {
     if (!doc.exists) {
@@ -418,7 +439,10 @@ if (roomRef) {
       bgMusic.src = currentMusicUrl;
       if (wasPlaying) playBackgroundMusic();
     }
+    currentBgPublicId = data.bgPublicId || '';
+    applyCustomBackground(data.bgImage, data.bgOpacity);
   });
+
 
   let sortDirection = 'asc'; // 'asc': Cũ nhất -> Mới nhất | 'desc': Mới nhất -> Cũ nhất
   let cachedDocs = new Array();
