@@ -1152,3 +1152,71 @@ body[data-skin="grid"] .memory-caption {
   scrollbar-width: none;
 }
 .skin-switcher-bar::-webkit-scrollbar { display: none; }
+/* =========================================================
+   TỐI ƯU HIỂN THỊ ĐIỆN THOẠI (KHÔNG VUỐT NGANG + ẢNH RỘNG HƠN)
+   ========================================================= */
+@media (max-width: 768px) {
+  /* 1. Bỏ thanh vuốt ngang, xếp 10 nút giao diện thành lưới 2 cột gọn đẹp dễ bấm */
+  .skin-switcher-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: calc(100% - 24px);
+    max-width: 420px;
+    margin: 0 auto 24px;
+    padding: 8px;
+    border-radius: 18px;
+    overflow-x: visible !important;
+  }
+
+  .skin-pill-btn {
+    width: 100%;
+    text-align: center;
+    padding: 8px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* 2. Mở rộng tối đa chiều ngang khung bài viết & khung ảnh trên điện thoại */
+  .timeline {
+    padding-left: 26px !important;
+    padding-right: 10px !important;
+  }
+
+  .timeline::before {
+    left: 11px !important;
+  }
+
+  .memory-card::before,
+  .memory-card:nth-child(even)::before {
+    left: -19.5px !important;
+  }
+
+  /* Các style không có trục dọc (Thanh xuân, Polaroid, Điện ảnh, Nhật báo, Lưới ảnh) cho ảnh rộng sát lề */
+  body[data-skin="vibrant"] .timeline,
+  body[data-skin="polaroid"] .timeline,
+  body[data-skin="cinema"] .timeline,
+  body[data-skin="newspaper"] .timeline,
+  body[data-skin="grid"] .timeline {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  /* Giảm viền thừa bên trong thẻ để ảnh to và thoáng tối đa */
+  .memory-card,
+  .memory-card:nth-child(even) {
+    padding: 10px 10px 14px 10px !important;
+    margin-bottom: 42px !important;
+  }
+
+  body[data-skin="polaroid"] .memory-card,
+  body[data-skin="polaroid"] .memory-card:nth-child(even) {
+    padding: 10px 10px 24px 10px !important;
+  }
+
+  /* Cho ảnh tràn sát mép trong của thẻ */
+  .memory-card img {
+    width: 100% !important;
+    border-radius: 10px;
+  }
+}
