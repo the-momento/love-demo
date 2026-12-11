@@ -1249,3 +1249,79 @@ body[data-skin="grid"] .memory-caption {
     box-sizing: border-box !important;
   }
 }
+/* =========================================================
+   TRANG CHỦ GỐC THE MOMENTO (PHONG CÁCH VINTAGE CLASSIC)
+   Chỉ kích hoạt khi vào link gốc (không có ?id=...)
+   ========================================================= */
+body.is-landing-home {
+  --th-bg: #f4ede2;
+  --th-surface: rgba(244, 237, 226, 0.94);
+  --th-card-top: #fcf8f2;
+  --th-card-bot: #efe6d8;
+  --th-text: #2c241e;
+  --th-muted: #786a5e;
+  --th-accent: #8f5b3c;
+  --th-border: #d8cbb8;
+  background-image: radial-gradient(#d8cbb8 0.9px, transparent 0.9px);
+  background-size: 24px 24px;
+}
+
+body.is-landing-home .cover-inner {
+  max-width: 600px;
+  padding: 52px 40px;
+  background: #fcf8f2;
+  border: 1px solid #d4c5b0;
+  outline: 5px solid #fcf8f2;
+  outline-offset: -10px;
+  border-radius: 6px;
+  box-shadow: 0 24px 60px rgba(48, 36, 26, 0.12), 0 4px 12px rgba(48, 36, 26, 0.05);
+}
+
+body.is-landing-home .eyebrow {
+  letter-spacing: 0.22em;
+  color: #8f5b3c;
+  font-weight: 600;
+}
+
+body.is-landing-home .cover-title {
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.25;
+  margin: 14px 0 16px;
+}
+
+body.is-landing-home .cover-note {
+  max-width: 440px;
+  margin: 0 auto 28px;
+  line-height: 1.7;
+  font-size: 14.5px;
+}
+
+body.is-landing-home .open-btn {
+  background: #8f5b3c;
+  color: #fcf8f2;
+  border-color: #8f5b3c;
+  padding: 13px 28px;
+  font-size: 13.5px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 24px rgba(143, 91, 60, 0.25);
+}
+
+body.is-landing-home .open-btn:hover {
+  background: #77492e;
+  transform: translateY(-2px);
+}
+
+body.is-landing-home .cover-footer-tag {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px dashed #d8cbb8;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  body.is-landing-home .cover-inner {
+    margin: 0 16px;
+    padding: 40px 24px;
+  }
+}
