@@ -860,3 +860,295 @@ body[data-skin="polaroid"] .memory-card:nth-child(even) .memory-date-tag {
     margin-right: auto;
   }
 }
+/* =========================================================
+   BỔ SUNG 7 TRƯỜNG PHÁI GIAO DIỆN MỚI (MẪU 4 ĐẾN MẪU 10)
+   ========================================================= */
+
+/* --- MẪU 4: CINEMA (ĐIỆN ẢNH TỐI SANG TRỌNG — MÀN ẢNH RỘNG) --- */
+body[data-skin="cinema"] {
+  --th-bg: #11100f;
+  --th-surface: rgba(24, 22, 20, 0.92);
+  --th-card-top: #1b1917;
+  --th-card-bot: #24211e;
+  --th-text: #f3ece1;
+  --th-muted: #9e9488;
+  --th-accent: #e5b869;
+  --th-border: #332e29;
+}
+
+body[data-skin="cinema"] .cover-inner {
+  background: #181614;
+  padding: 48px 36px;
+  border: 1px solid #3d352c;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+}
+
+body[data-skin="cinema"] .timeline { max-width: 720px; }
+body[data-skin="cinema"] .timeline::before,
+body[data-skin="cinema"] .memory-card::before { display: none !important; }
+
+body[data-skin="cinema"] .memory-card,
+body[data-skin="cinema"] .memory-card:nth-child(even) {
+  width: 100%;
+  margin: 0 auto 54px;
+  border-radius: 10px;
+  border-top: 6px dashed #3d352c;
+  border-bottom: 6px dashed #3d352c;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+body[data-skin="cinema"] .memory-date-tag,
+body[data-skin="cinema"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static;
+  display: inline-block;
+  margin-bottom: 12px;
+  background: rgba(229, 184, 105, 0.14);
+  color: var(--th-accent);
+  border-color: rgba(229, 184, 105, 0.4);
+}
+
+/* --- MẪU 5: PASTEL (KẸO NGỌT MƠ MỘNG — BO TRÒN ĐÁM MÂY) --- */
+body[data-skin="pastel"] {
+  --th-bg: #fff5f8;
+  --th-surface: rgba(255, 245, 248, 0.92);
+  --th-card-top: #ffffff;
+  --th-card-bot: #ffe6ef;
+  --th-text: #3d2c35;
+  --th-muted: #947886;
+  --th-accent: #e86f9a;
+  --th-border: #f8cfe0;
+  background-image: radial-gradient(#f7c6da 1.2px, transparent 1.2px);
+  background-size: 26px 26px;
+}
+
+body[data-skin="pastel"] .cover-inner {
+  background: #ffffff;
+  padding: 46px 36px;
+  border-radius: 42px;
+  border: 3px solid #f8cfe0;
+  box-shadow: 0 18px 45px rgba(232, 111, 154, 0.14);
+}
+
+body[data-skin="pastel"] .memory-card {
+  border-radius: 34px;
+  border: 2.5px solid #f8cfe0;
+  box-shadow: 0 14px 30px rgba(232, 111, 154, 0.1);
+}
+
+body[data-skin="pastel"] .memory-date-tag {
+  background: #ffe6ef;
+  color: var(--th-accent);
+  border-color: #f5bdd3;
+}
+
+/* --- MẪU 6: NEWSPAPER (NHẬT BÁO CỔ ĐIỂN — VUÔNG VỨC SẮC CẠNH) --- */
+body[data-skin="newspaper"] {
+  --th-bg: #f3eee4;
+  --th-surface: rgba(243, 238, 228, 0.95);
+  --th-card-top: #faf7f0;
+  --th-card-bot: #ebe4d5;
+  --th-text: #1c1b19;
+  --th-muted: #5c5852;
+  --th-accent: #1c1b19;
+  --th-border: #1c1b19;
+}
+
+body[data-skin="newspaper"] .cover-inner {
+  background: #faf7f0;
+  padding: 42px 34px;
+  border-radius: 0;
+  border: 3px double #1c1b19;
+}
+
+body[data-skin="newspaper"] .love-counter-box {
+  border-radius: 0;
+  border: 2px solid #1c1b19;
+  background: #faf7f0;
+}
+
+body[data-skin="newspaper"] .timeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  max-width: 960px;
+  border-top: 3px double #1c1b19;
+  border-left: 1px solid #1c1b19;
+}
+
+body[data-skin="newspaper"] .timeline::before,
+body[data-skin="newspaper"] .memory-card::before { display: none !important; }
+
+body[data-skin="newspaper"] .memory-card,
+body[data-skin="newspaper"] .memory-card:nth-child(even) {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid #1c1b19;
+  border-bottom: 1px solid #1c1b19;
+  box-shadow: none;
+  padding: 20px;
+}
+
+body[data-skin="newspaper"] .memory-date-tag,
+body[data-skin="newspaper"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static;
+  display: inline-block;
+  border-radius: 0;
+  background: #1c1b19;
+  color: #faf7f0;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 768px) {
+  body[data-skin="newspaper"] .timeline { grid-template-columns: 1fr; }
+}
+
+/* --- MẪU 7: SUNSET (HOÀNG HÔN RỰC RỠ — KÍNH MỜ XUYÊN THẤU) --- */
+body[data-skin="sunset"] {
+  --th-bg: #ffecd2;
+  --th-surface: rgba(255, 255, 255, 0.65);
+  --th-card-top: rgba(255, 255, 255, 0.78);
+  --th-card-bot: rgba(255, 236, 210, 0.85);
+  --th-text: #2e1a24;
+  --th-muted: #785163;
+  --th-accent: #d94e67;
+  --th-border: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 45%, #f6d5f7 100%) fixed;
+}
+
+body[data-skin="sunset"] .memory-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 24px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 16px 36px rgba(168, 72, 102, 0.14);
+}
+/* --- MẪU 8: BOTANICAL (VƯỜN XANH THẢO MỘC — KHUNG VÒM NGHỆ THUẬT) --- */
+body[data-skin="botanical"] {
+  --th-bg: #f1f5f0;
+  --th-surface: rgba(241, 245, 240, 0.92);
+  --th-card-top: #ffffff;
+  --th-card-bot: #e3ebe1;
+  --th-text: #223026;
+  --th-muted: #627567;
+  --th-accent: #3d6b4c;
+  --th-border: #c9d9c7;
+}
+
+body[data-skin="botanical"] .cover-inner {
+  background: #ffffff;
+  padding: 56px 36px 42px;
+  border-radius: 180px 180px 24px 24px;
+  border: 1.5px solid #c9d9c7;
+  box-shadow: 0 20px 45px rgba(61, 107, 76, 0.1);
+}
+
+body[data-skin="botanical"] .memory-card {
+  border-radius: 36px 36px 14px 14px;
+  border: 1.5px solid #c9d9c7;
+  box-shadow: 0 12px 28px rgba(61, 107, 76, 0.08);
+}
+
+body[data-skin="botanical"] .memory-card img {
+  border-radius: 24px 24px 8px 8px;
+}
+
+/* --- MẪU 9: ROYAL (HOÀNG GIA NAVY & VÀNG ĐỒNG SANG TRỌNG) --- */
+body[data-skin="royal"] {
+  --th-bg: #0e1826;
+  --th-surface: rgba(14, 24, 38, 0.92);
+  --th-card-top: #152336;
+  --th-card-bot: #1c2e47;
+  --th-text: #f5efe6;
+  --th-muted: #9eb0c7;
+  --th-accent: #d4af37;
+  --th-border: rgba(212, 175, 55, 0.42);
+}
+
+body[data-skin="royal"] .cover-inner {
+  background: #152336;
+  padding: 46px 36px;
+  border: 1px solid #d4af37;
+  outline: 4px solid #152336;
+  outline-offset: -8px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+}
+
+body[data-skin="royal"] .memory-card {
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+body[data-skin="royal"] .memory-date-tag {
+  background: #152336;
+  color: #d4af37;
+  border: 1px solid #d4af37;
+}
+
+/* --- MẪU 10: INSTAGRAM GRID (LƯỚI 3 CỘT TỐI GIẢN HIỆN ĐẠI) --- */
+body[data-skin="grid"] {
+  --th-bg: #ffffff;
+  --th-surface: rgba(255, 255, 255, 0.95);
+  --th-card-top: #fafafa;
+  --th-card-bot: #f0f0f0;
+  --th-text: #141414;
+  --th-muted: #737373;
+  --th-accent: #141414;
+  --th-border: #e6e6e6;
+}
+
+body[data-skin="grid"] .timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 1020px;
+}
+
+body[data-skin="grid"] .timeline::before,
+body[data-skin="grid"] .memory-card::before { display: none !important; }
+
+body[data-skin="grid"] .memory-card,
+body[data-skin="grid"] .memory-card:nth-child(even) {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #efefef;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-skin="grid"] .memory-date-tag,
+body[data-skin="grid"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static;
+  align-self: flex-start;
+  font-size: 10.5px;
+  padding: 2px 8px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+
+body[data-skin="grid"] .memory-caption {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 768px) {
+  body[data-skin="grid"] .timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0 12px 90px;
+  }
+}
+
+/* Thanh cuộn ngang gọn gàng cho 10 nút giao diện */
+.skin-switcher-bar {
+  max-width: 94%;
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: none;
+}
+.skin-switcher-bar::-webkit-scrollbar { display: none; }
