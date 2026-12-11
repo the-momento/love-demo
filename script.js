@@ -1616,3 +1616,50 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   animateParticles();
 })();
+/* === GIAI ĐOẠN 4: THANH CHUYỂN ĐỔI SKIN GIAO DIỆN === */
+(function initSkinSwitcher() {
+  const timelineEl = document.querySelector('.timeline');
+  if (!timelineEl || document.getElementById('skinSwitcherBar')) return;
+
+  const bar = document.createElement('div');
+  bar.id = 'skinSwitcherBar';
+  bar.className = 'skin-switcher-bar';
+  bar.innerHTML =
+    '<button type="button" class="skin-pill-btn active" data-skin="minimal">✦ Tạp chí</button>' +
+    '<button type="button" class="skin-pill-btn" data-skin="vibrant">☀ Thanh xuân</button>' +
+    '<button type="button" class="skin-pill-btn" data-skin="polaroid">❏ Ảnh Polaroid</button>';
+
+  timelineEl.parentNode.insertBefore(bar, timelineEl);
+
+  function syncSkinButtons(skinName) {
+    const target = (skinName === 'editorial' || !skinName) ? 'minimal' : skinName;
+    document.body.setAttribute('data-skin', target);
+    bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.skin === target);
+    });
+  }
+
+  bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const chosen = btn.dataset.skin;
+      syncSkinButtons(chosen);
+      if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
+        currentRoomConfig.skin = chosen;
+      }
+      if (typeof roomRef !== 'undefined' && roomRef) {
+        try {
+          await roomRef.update({ skin: chosen });
+        } catch (e) {
+          console.warn('Chưa lưu được skin lên cloud:', e);
+        }
+      }
+    });
+  });
+
+  // Tự đồng bộ trạng thái nút khi load dữ liệu phòng
+  const observer = new MutationObserver(() => {
+    syncSkinButtons(document.body.getAttribute('data-skin'));
+  });
+  observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
+  syncSkinButtons(document.body.getAttribute('data-skin'));
+})();
