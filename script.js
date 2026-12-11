@@ -1096,7 +1096,18 @@ if (roomRef) {
     return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
   }
 
- document.getElementById('tab-post').addEventListener('submit', async (e) => {
+ window.allowGuestPost = true;
+if (typeof roomRef !== 'undefined' && roomRef) {
+  roomRef.onSnapshot((doc) => {
+    if (doc.exists) {
+      const d = doc.data();
+      window.allowGuestPost = (d.allowGuestPost !== false);
+      if (typeof syncFriendPostUI === 'function') syncFriendPostUI();
+    }
+  });
+}
+
+document.getElementById('tab-post').addEventListener('submit', async (e) => {
   e.preventDefault();
   const isFriendGuestPost = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
   const pinInputEl = document.getElementById('postPinInput');
@@ -1104,7 +1115,10 @@ if (roomRef) {
   if (!isFriendGuestPost && !isAdminVerified) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
   const files = document.getElementById('mediaFilesInput').files;
   const milestoneDate = document.getElementById('postMilestoneDateInput').value;
-  const title = document.getElementById('postTitleInput').value.trim();
+  let title = document.getElementById('postTitleInput').value.trim();
+  if (isFriendGuestPost && !isAdminVerified) {
+    title = title ? (title + ' (✦ Lưu bút bạn bè)') : '✦ Lưu bút bạn bè';
+  }
   const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
   const btn = document.getElementById('postSubmitBtn');
   if (!files.length) return;
@@ -1117,7 +1131,13 @@ if (roomRef) {
       up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
       uploadedMedia.push(up);
     }
-    await memoriesCol.add({ milestoneDate: milestoneDate, media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    await memoriesCol.add({
+      milestoneDate: milestoneDate,
+      media: uploadedMedia,
+      title: title,
+      isGuestPost: Boolean(isFriendGuestPost && !isAdminVerified),
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
     if (isAdminVerified) handlePinSuccess(e.target);
     e.target.reset();
     notesBox.innerHTML = '';
@@ -1125,13 +1145,69 @@ if (roomRef) {
     setTimeout(() => backdrop.classList.remove('open'), 800);
   } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
 });
+
 function syncFriendPostUI() {
-  const isFriendGuest = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
+  const isFriendsRoom = (currentRoomConfig.purpose === 'friends');
+  const isGuestOpen = (window.allowGuestPost !== false);
   const postPin = document.getElementById('postPinInput');
   if (!postPin) return;
   const group = postPin.closest('.form-group');
-  if (group) group.style.display = isFriendGuest ? 'none' : '';
-  postPin.required = !isFriendGuest;
+  if (!group) return;
+
+  let ctrlBox = document.getElementById('friendGuestCtrlBox');
+  if (!ctrlBox) {
+    ctrlBox = document.createElement('div');
+    ctrlBox.id = 'friendGuestCtrlBox';
+    ctrlBox.style.cssText = 'margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--th-soft);border:1px dashed var(--th-border);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;';
+    group.parentNode.insertBefore(ctrlBox, group);
+  }
+
+  if (!isFriendsRoom) {
+    ctrlBox.style.display = 'none';
+    group.style.display = '';
+    postPin.required = true;
+    return;
+  }
+
+  ctrlBox.style.display = 'flex';
+  if (isGuestOpen) {
+    group.style.display = 'none';
+    postPin.required = false;
+    ctrlBox.innerHTML =
+      '<span style="color:var(--th-text);">✦ <b>Lưu bút mở:</b> Bạn bè có thể gửi ảnh không cần PIN.</span>' +
+      '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-card);color:var(--th-accent);font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔒 Khóa lại</button>';
+  } else {
+    group.style.display = '';
+    postPin.required = true;
+    ctrlBox.innerHTML =
+      '<span style="color:var(--th-text);">🔒 <b>Đang khóa:</b> Chỉ chủ phòng có PIN mới được đăng.</span>' +
+      '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-accent);color:#fff;font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔓 Mở cho bạn bè</button>';
+  }
+
+  const toggleBtn = document.getElementById('toggleGuestPostBtn');
+  if (toggleBtn) {
+    toggleBtn.onclick = async () => {
+      let pinVal = sessionStorage.getItem(pinValSessionKey) || postPin.value;
+      if (!checkAdminPin(pinVal)) {
+        pinVal = prompt('Nhập mật khẩu quản trị của chủ phòng để đổi quyền đăng:') || '';
+        if (!checkAdminPin(pinVal)) {
+          statusMsg.textContent = '❌ Sai mật khẩu chủ phòng!';
+          return;
+        }
+        sessionStorage.setItem(pinSessionKey, 'true');
+        sessionStorage.setItem(pinValSessionKey, pinVal);
+      }
+      try {
+        toggleBtn.disabled = true;
+        await roomRef.set({ allowGuestPost: !isGuestOpen }, { merge: true });
+        statusMsg.textContent = !isGuestOpen ? '✅ Đã mở quyền gửi lưu bút cho bạn bè!' : '✅ Đã khóa quyền gửi bài của bạn bè!';
+      } catch (err) {
+        statusMsg.textContent = '❌ Lỗi cập nhật: ' + err.message;
+      } finally {
+        toggleBtn.disabled = false;
+      }
+    };
+  }
 }
 new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, attributeFilter: ['class'] });
 
