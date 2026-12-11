@@ -116,7 +116,8 @@ const PURPOSE_TEMPLATES = {
 };
 
 function applyPurposeTexts() {
-  const p = (window.currentRoomConfig && window.currentRoomConfig.purpose) || 'love';
+  const p = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig.purpose) || 'love';
+
   const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
   const setHtml = (sel, val) => { const el = document.querySelector(sel); if (el) el.innerHTML = val; };
   const setText = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
@@ -130,7 +131,8 @@ function applyPurposeTexts() {
 
 function applyCoupleNames(name1, name2) {
   applyPurposeTexts();
-  const p = (window.currentRoomConfig && window.currentRoomConfig.purpose) || 'love';
+  const p = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig.purpose) || 'love';
+
   const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
   const topbarNamesEl = document.querySelector('.topbar-names');
   if (topbarNamesEl && name1 && name2) {
@@ -387,25 +389,26 @@ function tickLoveCounter() {
   const firstUnitLabel = document.querySelector('.counter-unit:first-child .counter-label');
   const miniLabelEl = document.querySelector('.mini-sticky-clock .mini-label');
 
-  let headerText = 'Mình đã bên nhau';
+    let headerText = '♥ Chúng mình đã bên nhau ♥';
   let firstUnitText = 'Năm';
   let summaryPrefix = 'Tổng cộng ';
   let summaryMid = ' ngày kể từ ';
 
   if (cfg.tier === 'baby') {
-    headerText = 'Hành trình lớn khôn của Bé';
+    headerText = '⌂ Hành trình lớn khôn của Bé ⌂';
     firstUnitText = 'Tuổi';
     summaryPrefix = 'Bé đã chào đời được ';
     summaryMid = ' ngày kể từ ';
   } else if (cfg.purpose === 'family' || cfg.tier === 'married') {
-    headerText = 'Tổ ấm bên nhau';
+    headerText = '⌂ Tổ ấm bên nhau ⌂';
     summaryPrefix = 'Gia đình hạnh phúc ';
     summaryMid = ' ngày kể từ ';
   } else if (cfg.purpose === 'friends') {
-    headerText = isCountdown ? 'Đếm ngược tới sự kiện' : 'Thanh xuân bên nhau';
+    headerText = isCountdown ? '✦ Đếm ngược tới sự kiện ✦' : '✦ Thanh xuân bên nhau ✦';
     summaryPrefix = isCountdown ? 'Còn ' : 'Cùng nhau lưu giữ ';
     summaryMid = isCountdown ? ' ngày nữa tới ' : ' ngày thanh xuân từ ';
   }
+
 
   if (titleEl) titleEl.textContent = headerText;
   if (firstUnitLabel) firstUnitLabel.textContent = firstUnitText;
