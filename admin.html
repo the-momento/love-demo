@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản trị tổng · Our Little Moments</title>
+  <title>Quản trị tổng · The Momento</title>
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
     :root {
@@ -12,22 +12,23 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; padding: 24px 16px 60px; }
-    .wrap { max-width: 780px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 28px; }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
     header h1 { font-family: 'Playfair Display', serif; font-weight: 500; font-size: 28px; }
     header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
     .login-box, .room-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; box-shadow: 0 6px 20px rgba(80, 60, 45, 0.04);
+      padding: 18px 20px; box-shadow: 0 6px 20px rgba(80, 60, 45, 0.04);
     }
     .login-box { max-width: 360px; margin: 40px auto; text-align: center; }
-    input {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
-      background: var(--bg); color: var(--text); font: inherit; font-size: 14px; margin: 12px 0;
+    input, select {
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px;
     }
+    .login-box input { width: 100%; margin: 12px 0; }
     .btn {
       border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 7px 13px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600;
       cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
     }
     .btn:hover { background: var(--soft); }
@@ -35,29 +36,40 @@
     .btn-primary:hover { opacity: 0.92; background: var(--accent); }
     .btn-danger { color: #c93b3b; border-color: rgba(201, 59, 59, 0.25); }
     .btn-danger:hover { background: #fdf0f0; }
-    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
-    .toolbar input { margin: 0; flex: 1; background: var(--card); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .toolbar input { flex: 1; min-width: 200px; background: var(--card); }
+    .toolbar select { background: var(--card); cursor: pointer; }
     .count-tag { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
     .room-list { display: flex; flex-direction: column; gap: 14px; }
-    .room-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .room-card { display: flex; flex-direction: column; gap: 12px; }
+    .room-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .room-info h3 { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 500; }
     .room-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
-    .room-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
-    .status { text-align: center; color: var(--accent); font-size: 13px; margin-top: 10px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: var(--soft); color: var(--accent); border: 1px solid var(--border);
+    }
+    .room-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding-top: 10px; border-top: 1px dashed var(--border);
+    }
+    .mode-select { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--soft); cursor: pointer; }
     .hq-toggle {
-      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
-      border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px;
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 12px;
       font-weight: 600; cursor: pointer; background: var(--card); user-select: none;
     }
     .hq-toggle input { width: auto; margin: 0; accent-color: var(--accent); cursor: pointer; }
     .hq-toggle.is-vip { border-color: var(--accent); background: var(--soft); color: var(--accent); }
+    .status { text-align: center; color: var(--accent); font-size: 13px; margin-top: 10px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <h1>Quản lý các trang kỷ niệm</h1>
-      <p>Danh sách toàn bộ đường link riêng đã khởi tạo</p>
+      <h1>Quản lý hệ thống trang kỷ niệm</h1>
+      <p>Điều khiển phân loại, 10 giao diện và gói nâng cấp cho khách hàng</p>
     </header>
 
     <div id="loginView" class="login-box">
@@ -69,7 +81,13 @@
 
     <div id="adminView" style="display:none;">
       <div class="toolbar">
-        <input type="text" id="searchInput" placeholder="Tìm theo tên cặp đôi hoặc mã link..." />
+        <input type="text" id="searchInput" placeholder="Tìm theo tên hoặc mã link..." />
+        <select id="purposeFilter">
+          <option value="all">Tất cả phân loại</option>
+          <option value="love">♥ Tình yêu</option>
+          <option value="friends">✦ Bạn bè</option>
+          <option value="family">⌂ Gia đình & Bé</option>
+        </select>
         <span class="count-tag" id="totalRoomsTag">0 trang</span>
       </div>
       <div class="room-list" id="roomList"></div>
@@ -92,7 +110,6 @@
 
     function initAdminPage() {
       const MASTER_ADMIN_PIN = "202688";
-
       const firebaseConfig = {
         apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
         authDomain: ["kyniem-21bd1", "firebaseapp", "com"].join("."),
@@ -104,24 +121,34 @@
       const workerHost = ['xoa-anh-kyniem', 'the-momento', 'workers', 'dev'].join('.');
       const DELETE_WORKER_URL = "https://" + workerHost;
 
+      const SKIN_NAMES = {
+        minimal: '✦ Tạp chí',
+        editorial: '✦ Tạp chí',
+        vibrant: '☀ Thanh xuân',
+        polaroid: '❏ Polaroid',
+        cinema: '🎬 Điện ảnh',
+        pastel: '🌸 Kẹo ngọt',
+        newspaper: '📰 Nhật báo',
+        sunset: '🌅 Hoàng hôn',
+        botanical: '🌿 Vườn xanh',
+        royal: '👑 Hoàng gia',
+        grid: '⊞ Lưới ảnh'
+      };
+
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
       let allRooms = new Array();
 
-      const loginView = document.getElementById('loginView');
-      const adminView = document.getElementById('adminView');
-
       function unlockAdmin() {
-        loginView.style.display = 'none';
-        adminView.style.display = 'block';
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('adminView').style.display = 'block';
         loadAllRooms();
       }
 
       if (sessionStorage.getItem('master_unlocked') === 'true') unlockAdmin();
 
       document.getElementById('loginBtn').addEventListener('click', () => {
-        const val = document.getElementById('masterPinInput').value.trim();
-        if (val === MASTER_ADMIN_PIN) {
+        if (document.getElementById('masterPinInput').value.trim() === MASTER_ADMIN_PIN) {
           sessionStorage.setItem('master_unlocked', 'true');
           unlockAdmin();
         } else {
@@ -133,17 +160,30 @@
         return window.location.origin + window.location.pathname.replace(/admin\.html$/i, 'index.html');
       }
 
-      function renderRooms(filterText = '') {
+      function getModeKey(room) {
+        const p = room.purpose || 'love';
+        const t = room.tier || 'basic';
+        if (p === 'family') return 'family:' + (t === 'basic' ? 'married' : t);
+        return p + ':basic';
+      }
+
+      function renderRooms() {
         const listEl = document.getElementById('roomList');
-        const kw = filterText.trim().toLowerCase();
-        const filtered = allRooms.filter(r =>
-          (r.name1 + ' ' + r.name2 + ' ' + r.id).toLowerCase().includes(kw)
-        );
+        const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+        const pFilter = document.getElementById('purposeFilter').value;
+
+        const filtered = allRooms.filter(r => {
+          const matchText = (r.name1 + ' ' + r.name2 + ' ' + r.id).toLowerCase().includes(kw);
+          const rPurpose = r.purpose || 'love';
+          const matchPurpose = (pFilter === 'all') || (rPurpose === pFilter);
+          return matchText && matchPurpose;
+        });
+
         document.getElementById('totalRoomsTag').textContent = filtered.length + ' trang';
         listEl.innerHTML = '';
 
         if (filtered.length === 0) {
-          listEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;">Chưa có trang kỷ niệm nào.</div>';
+          listEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;">Không tìm thấy trang kỷ niệm nào.</div>';
           return;
         }
 
@@ -151,33 +191,74 @@
           const fullLink = getBaseUrl() + '?id=' + encodeURIComponent(room.id);
           const createdStr = room.createdAt ? new Date(room.createdAt.toMillis()).toLocaleDateString('vi-VN') : 'Không rõ';
           const isHQ = Boolean(room.highQuality);
+          const allowSkins = room.allowAllSkins !== false;
+          const modeVal = getModeKey(room);
+          const skinText = SKIN_NAMES[room.skin] || '✦ Tạp chí';
 
           const card = document.createElement('div');
           card.className = 'room-card';
           card.innerHTML =
-            '<div class="room-info">' +
-              '<h3>' + (room.name1 || '?') + ' ♥ ' + (room.name2 || '?') + '</h3>' +
-              '<div class="room-meta">Mã: <strong>' + room.id + '</strong> · Ngày tạo: ' + createdStr + '<br>Mật khẩu khách: <strong>' + (room.adminPin || 'Trống') + '</strong></div>' +
+            '<div class="room-top">' +
+              '<div class="room-info">' +
+                '<h3>' + (room.name1 || '?') + ' · ' + (room.name2 || '?') + '</h3>' +
+                '<div class="room-meta">Mã: <strong>' + room.id + '</strong> · Tạo: ' + createdStr + ' · PIN khách: <strong>' + (room.adminPin || 'Trống') + '</strong></div>' +
+                '<div class="badge-row"><span class="badge">Giao diện: ' + skinText + '</span></div>' +
+              '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+                '<a class="btn btn-primary" href="' + fullLink + '" target="_blank">Mở trang</a>' +
+                '<button type="button" class="btn copy-btn">Copy link</button>' +
+                '<button type="button" class="btn edit-btn">Đổi tên / Pass</button>' +
+                '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
+              '</div>' +
             '</div>' +
-            '<div class="room-actions">' +
-              '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, cho phép tải ảnh gốc 100%">' +
+            '<div class="room-controls">' +
+              '<select class="mode-select" title="Chuyển đổi hành trình không mất ảnh">' +
+                '<option value="love:basic"' + (modeVal === 'love:basic' ? ' selected' : '') + '>♥ Tình yêu</option>' +
+                '<option value="friends:basic"' + (modeVal === 'friends:basic' ? ' selected' : '') + '>✦ Bạn bè</option>' +
+                '<option value="family:married"' + (modeVal === 'family:married' ? ' selected' : '') + '>⌂ Tổ ấm nhỏ</option>' +
+                '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
+                '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
+              '</select>' +
+              '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 10 giao diện">' +
+                '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 10 giao diện' +
+              '</label>' +
+              '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
                 '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
               '</label>' +
-              '<a class="btn btn-primary" href="' + fullLink + '" target="_blank">Mở trang</a>' +
-              '<button type="button" class="btn copy-btn">Copy link</button>' +
-              '<button type="button" class="btn edit-btn">Đổi tên / Pass</button>' +
-              '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
             '</div>';
+          card.querySelector('.mode-select').addEventListener('change', async function () {
+            const parts = this.value.split(':');
+            this.disabled = true;
+            try {
+              await db.collection('rooms').doc(room.id).update({ purpose: parts[0], tier: parts[1] });
+            } catch (err) {
+              alert('Lỗi đổi hành trình: ' + err.message);
+            } finally {
+              this.disabled = false;
+            }
+          });
 
-          const hqLabel = card.querySelector('.hq-toggle');
-          const hqChk = card.querySelector('.hq-chk');
-          hqChk.addEventListener('change', async function () {
+          const toggles = card.querySelectorAll('.hq-toggle');
+          card.querySelector('.skin-chk').addEventListener('change', async function () {
+            const checked = this.checked;
+            this.disabled = true;
+            try {
+              await db.collection('rooms').doc(room.id).update({ allowAllSkins: checked });
+              toggles[0].classList.toggle('is-vip', checked);
+            } catch (err) {
+              alert('Lỗi cập nhật quyền giao diện: ' + err.message);
+              this.checked = !checked;
+            } finally {
+              this.disabled = false;
+            }
+          });
+
+          card.querySelector('.hq-chk').addEventListener('change', async function () {
             const checked = this.checked;
             this.disabled = true;
             try {
               await db.collection('rooms').doc(room.id).update({ highQuality: checked });
-              room.highQuality = checked;
-              hqLabel.classList.toggle('is-vip', checked);
+              toggles[1].classList.toggle('is-vip', checked);
             } catch (err) {
               alert('Lỗi cập nhật gói ảnh gốc: ' + err.message);
               this.checked = !checked;
@@ -185,6 +266,7 @@
               this.disabled = false;
             }
           });
+
           card.querySelector('.copy-btn').addEventListener('click', function () {
             navigator.clipboard.writeText(fullLink).then(() => {
               this.textContent = '✓ Đã copy';
@@ -193,9 +275,9 @@
           });
 
           card.querySelector('.edit-btn').addEventListener('click', async () => {
-            const n1 = prompt('Tên người 1:', room.name1 || '');
+            const n1 = prompt('Tên 1:', room.name1 || '');
             if (n1 === null) return;
-            const n2 = prompt('Tên người 2:', room.name2 || '');
+            const n2 = prompt('Tên 2:', room.name2 || '');
             if (n2 === null) return;
             const pin = prompt('Mật khẩu quản trị của link này:', room.adminPin || '');
             if (pin === null) return;
@@ -206,7 +288,7 @@
           });
 
           card.querySelector('.del-btn').addEventListener('click', async function () {
-            if (!confirm('Xóa vĩnh viễn trang của "' + room.name1 + ' & ' + room.name2 + '" cùng toàn bộ ảnh/video?')) return;
+            if (!confirm('Xóa vĩnh viễn trang "' + room.name1 + ' · ' + room.name2 + '" cùng toàn bộ ảnh/video?')) return;
             this.disabled = true; this.textContent = 'Đang xóa...';
             try {
               const memSnap = await db.collection('rooms').doc(room.id).collection('memories').get();
@@ -239,11 +321,12 @@
         db.collection('rooms').orderBy('createdAt', 'desc').onSnapshot(snap => {
           allRooms = new Array();
           snap.forEach(doc => allRooms.push(Object.assign({ id: doc.id }, doc.data())));
-          renderRooms(document.getElementById('searchInput').value);
+          renderRooms();
         });
       }
 
-      document.getElementById('searchInput').addEventListener('input', e => renderRooms(e.target.value));
+      document.getElementById('searchInput').addEventListener('input', renderRooms);
+      document.getElementById('purposeFilter').addEventListener('change', renderRooms);
     }
   </script>
 </body>
