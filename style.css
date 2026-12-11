@@ -174,13 +174,14 @@ body.story-open { overflow-y: auto !important; height: auto !important; touch-ac
 .hero-sub { max-width: 440px; margin: 0 auto; color: var(--th-muted); font-size: 14px; }
 .scroll-hint { margin-top: 38px; color: var(--th-muted); font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; }
 .scroll-arrow { font-size: 18px; margin-top: 8px; color: var(--th-accent); }
-/* === 3. ĐỒNG HỒ LẬT TỐI GIẢN & MINI STICKY === */
+/* === 3. ĐỒNG HỒ LẬT CHUẨN & MINI STICKY === */
 .love-counter-box {
   max-width: 580px;
   margin: 0 auto 26px;
   padding: 24px 20px 20px;
-  background: color-mix(in srgb, var(--th-card-top) 78%, transparent);
+  background: color-mix(in srgb, var(--th-card-top) 82%, transparent);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--th-border);
   border-radius: 22px;
   text-align: center;
@@ -188,48 +189,151 @@ body.story-open { overflow-y: auto !important; height: auto !important; touch-ac
   transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.love-counter-box.docked { opacity: 0.25; transform: translateY(-8px) scale(0.98); }
-.love-counter-title { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--th-muted); margin-bottom: 16px; }
-.love-counter-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.love-counter-box.docked {
+  opacity: 0.25;
+  transform: translateY(-8px) scale(0.98);
+}
 
-.counter-unit { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.counter-unit:not(:last-child)::after { content: ""; position: absolute; right: 0; top: 18%; height: 64%; width: 1px; background: var(--th-border); opacity: 0.65; }
+.love-counter-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--th-muted);
+  margin-bottom: 18px;
+}
+
+.love-counter-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+}
+
+.counter-unit {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
 
 .flip-card {
   position: relative;
-  width: 68px;
-  height: 56px;
+  width: 100%;
+  max-width: 72px;
+  height: 62px;
   border-radius: 12px;
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 27px;
+  font-weight: 700;
   color: var(--th-accent);
-  background: color-mix(in srgb, var(--th-card-bot) 68%, transparent);
+  background: var(--th-card-bot);
+  box-shadow: 0 6px 16px rgba(90, 60, 45, 0.08);
+  perspective: 600px;
   user-select: none;
   font-variant-numeric: tabular-nums;
 }
 
-.flip-card .top, .flip-card .bottom, .flip-card .flap-top, .flip-card .flap-bottom {
-  position: absolute; left: 0; width: 100%; height: 28px; line-height: 56px; text-align: center; overflow: hidden; backface-visibility: hidden;
-  background: color-mix(in srgb, var(--th-card-bot) 85%, var(--th-bg));
+.flip-card .top,
+.flip-card .bottom,
+.flip-card .flap-top,
+.flip-card .flap-bottom {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 31px;
+  line-height: 62px;
+  text-align: center;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
-.flip-card .top, .flip-card .flap-top { top: 0; border-radius: 12px 12px 0 0; }
-.flip-card .bottom, .flip-card .flap-bottom { bottom: 0; line-height: 0; border-radius: 0 0 12px 12px; }
 
-.flip-card .flap-top, .flip-card .flap-bottom { display: none; }
+.flip-card .top,
+.flip-card .flap-top {
+  top: 0;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(180deg, var(--th-card-top) 0%, var(--th-card-bot) 100%);
+}
 
-.flip-card.is-flipping .flap-top { display: block; z-index: 3; transform-origin: 50% 100%; animation: cardFlipTop 0.25s ease-in forwards; }
-.flip-card.is-flipping .flap-bottom { display: block; z-index: 4; transform-origin: 50% 0%; transform: perspective(300px) rotateX(90deg); animation: cardFlipBottom 0.25s ease-out 0.25s forwards; }
+.flip-card .bottom,
+.flip-card .flap-bottom {
+  bottom: 0;
+  line-height: 0;
+  border-radius: 0 0 12px 12px;
+  background: linear-gradient(180deg, var(--th-card-bot) 0%, var(--th-card-top) 100%);
+}
 
-@keyframes cardFlipTop { 0% { transform: perspective(300px) rotateX(0deg); } 100% { transform: perspective(300px) rotateX(-90deg); } }
-@keyframes cardFlipBottom { 0% { transform: perspective(300px) rotateX(90deg); } 100% { transform: perspective(300px) rotateX(0deg); } }
+/* Đường rãnh ngang mảnh chia đôi thẻ lật như ảnh mẫu */
+.flip-card::after {
+  content: "";
+  position: absolute;
+  top: 30.5px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--th-border);
+  opacity: 0.85;
+  z-index: 10;
+}
 
-.counter-label { font-size: 11.5px; font-weight: 500; color: var(--th-muted); }
-.love-total-days { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--th-border); font-size: 13px; font-weight: 500; opacity: 0.85; }
+.flip-card .flap-top,
+.flip-card .flap-bottom {
+  display: none;
+}
+
+/* Hiệu ứng lật 3D mượt mà không gãy nhịp */
+.flip-card.is-flipping .flap-top {
+  display: block;
+  z-index: 3;
+  transform-origin: 50% 100%;
+  animation: cardFlipTop 0.24s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.flip-card.is-flipping .flap-bottom {
+  display: block;
+  z-index: 4;
+  transform-origin: 50% 0%;
+  transform: rotateX(90deg);
+  animation: cardFlipBottom 0.24s cubic-bezier(0.37, 0, 0.63, 1) 0.24s forwards;
+}
+
+@keyframes cardFlipTop {
+  0% { transform: rotateX(0deg); filter: brightness(1); }
+  100% { transform: rotateX(-90deg); filter: brightness(0.92); }
+}
+
+@keyframes cardFlipBottom {
+  0% { transform: rotateX(90deg); filter: brightness(0.92); }
+  100% { transform: rotateX(0deg); filter: brightness(1); }
+}
+
+.counter-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--th-muted);
+}
+
+.love-total-days {
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--th-muted);
+}
 
 .mini-sticky-clock {
-  position: fixed; z-index: 1005; display: flex; align-items: center; justify-content: center; gap: 6px;
-  font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease;
+  position: fixed;
+  z-index: 1005;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 .mini-sticky-clock .mini-label { color: var(--th-muted); font-size: 11.5px; }
 .mini-sticky-clock .mini-time { font-weight: 700; color: var(--th-accent); }
@@ -238,6 +342,7 @@ body.story-open { overflow-y: auto !important; height: auto !important; touch-ac
   .mini-sticky-clock { top: 0; left: 50%; height: 68px; transform: translate(-50%, 8px); font-size: 13px; white-space: nowrap; }
   .mini-sticky-clock.visible { opacity: 1; transform: translate(-50%, 0); }
 }
+
 
 /* === 4. CHIA SẺ & SẮP XẾP === */
 .share-bar-box {
