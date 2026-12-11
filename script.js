@@ -651,6 +651,8 @@ if (roomRef) {
         '<button type="button" class="modal-tab active" data-tab="post">+ Thêm bài</button>' +
         '<button type="button" class="modal-tab" data-tab="music">♫ Đổi nhạc</button>' +
         '<button type="button" class="modal-tab" data-tab="date">⏱ Mốc ngày</button>' +
+        '<button type="button" class="modal-tab" data-tab="bg">🖼️ Ảnh nền</button>' +
+
       '</div>' +
       '<form id="tab-post" class="tab-content">' +
         '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="postMilestoneDateInput" required /></div>' +
@@ -673,6 +675,20 @@ if (roomRef) {
         '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
         '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>' +
       '</form>' +
+          '<form id="tab-bg" class="tab-content" style="display:none;">' +
+        '<div class="form-group"><label>Chọn ảnh nền mới (≤10MB, bỏ trống nếu chỉ chỉnh độ mờ)</label><input type="file" id="bgFileInput" accept="image/*" /></div>' +
+        '<div class="form-group">' +
+          '<label style="display:flex;justify-content:space-between;"><span>Độ rõ ảnh nền (xem trực tiếp)</span><strong id="bgOpacityLabel">25%</strong></label>' +
+          '<input type="range" id="bgOpacitySlider" min="0" max="100" value="25" style="width:100%;cursor:pointer;accent-color:var(--th-accent);" />' +
+        '</div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="bgPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<button type="submit" class="submit-btn" id="bgSubmitBtn" style="flex:1;">Lưu ảnh nền</button>' +
+          '<button type="button" class="submit-btn" id="bgRemoveBtn" style="flex:0 0 auto;background:#9e4747;">Gỡ nền</button>' +
+        '</div>' +
+      '</form>' +
+
       '<div class="status-msg" id="modalStatusMsg"></div>' +
     '</div>';
   document.body.appendChild(backdrop);
