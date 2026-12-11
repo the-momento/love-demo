@@ -1759,3 +1759,46 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     setTimeout(() => syncSkinButtons(document.body.getAttribute('data-skin')), 600);
   }
 })();
+/* === TRANG CHỦ GỐC THE MOMENTO (CHỈ CHẠY KHI KHÔNG CÓ ?id=...) === */
+(function initLandingHome() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('id')) return;
+
+  document.body.classList.add('is-landing-home');
+  document.title = 'The Momento · Lưu giữ kỷ niệm trực tuyến';
+
+  const eyebrow = document.querySelector('#cover .eyebrow');
+  const title = document.querySelector('#cover .cover-title');
+  const note = document.querySelector('#cover .cover-note');
+  const openBtn = document.getElementById('openButton');
+  const footerTag = document.querySelector('#cover .cover-footer-tag');
+
+  if (eyebrow) eyebrow.textContent = 'THE MOMENTO · ARCHIVE STUDIO';
+  if (title) title.innerHTML = 'Lưu giữ những thước phim,<br><em>của riêng bạn.</em>';
+  if (note) note.textContent = 'Không gian lưu trữ kỷ niệm trực tuyến tinh tế dành cho tình yêu, tình bạn, gia đình và hành trình khôn lớn của bé.';
+  if (footerTag) footerTag.textContent = 'TÌNH YÊU · BẠN BÈ · GIA ĐÌNH · NHẬT KÝ BÉ';
+
+  if (openBtn) {
+    const labelSpan = openBtn.querySelector('span');
+    if (labelSpan) labelSpan.textContent = 'Bắt đầu tạo trang kỷ niệm';
+
+    openBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const setupModal = document.getElementById('setupModal') || document.querySelector('.setup-modal, .modal-backdrop');
+      if (setupModal) {
+        setupModal.style.display = 'flex';
+        setupModal.classList.add('open', 'show');
+      }
+    }, true);
+  }
+
+  /* Ẩn tự động bật hộp thoại tạo trang lúc mới vào để khách ngắm trang bìa Vintage trước */
+  setTimeout(() => {
+    const setupModal = document.getElementById('setupModal') || document.querySelector('.setup-modal, .modal-backdrop');
+    if (setupModal && !sessionStorage.getItem('landing_modal_opened')) {
+      setupModal.style.display = 'none';
+      sessionStorage.setItem('landing_modal_opened', 'true');
+    }
+  }, 150);
+})();
