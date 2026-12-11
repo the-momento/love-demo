@@ -406,6 +406,7 @@ document.getElementById('lbNextBtn').addEventListener('click', () => {
 let currentBgImageUrl = '';
 let currentBgPublicId = '';
 let currentBgOpacity = 25;
+let isHighQualityRoom = false;
 
 function applyCustomBackground(url, opacityPercent) {
   const bgLayer = document.getElementById('custom-bg-layer');
@@ -433,6 +434,7 @@ if (roomRef) {
     }
     const data = doc.data();
     if (data.adminPin) activeAdminPin = data.adminPin;
+    isHighQualityRoom = Boolean(data.highQuality);
     if (data.name1 && data.name2) applyCoupleNames(data.name1, data.name2);
     if (data.startDate) { currentStartDateStr = data.startDate; tickLoveCounter(); }
     if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
