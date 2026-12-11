@@ -1449,18 +1449,71 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
 // === 6. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
 (function initThemeSwitcher() {
-  const THEMES = [
-    { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b97867', vars: { '--th-bg': '#f7f1eb', '--th-surface': 'rgba(255,250,245,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4', '--th-text': '#302b28', '--th-muted': '#8d8178', '--th-accent': '#b97867', '--th-border': '#e6dcd3' } },
-    { id: 'blush-rose', name: 'Hồng phấn lãng mạn', swatch: '#c96b82', vars: { '--th-bg': '#fdf6f8', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#ffffff', '--th-card-bot': '#f9e8ed', '--th-text': '#422c33', '--th-muted': '#8a6872', '--th-accent': '#c96b82', '--th-border': 'rgba(201,107,130,0.22)' } },
-    { id: 'sage-garden', name: 'Xanh lá xô thơm', swatch: '#5f826b', vars: { '--th-bg': '#f4f7f4', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e6ede7', '--th-text': '#2c3830', '--th-muted': '#64756a', '--th-accent': '#5f826b', '--th-border': 'rgba(95,130,107,0.22)' } },
-    { id: 'lavender-mist', name: 'Tím oải hương dịu', swatch: '#7e6ca8', vars: { '--th-bg': '#f7f5fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#ede8f5', '--th-text': '#322b40', '--th-muted': '#6e6582', '--th-accent': '#7e6ca8', '--th-border': 'rgba(126,108,168,0.22)' } },
-    { id: 'ocean-breeze', name: 'Xanh biển tĩnh lặng', swatch: '#4f7c96', vars: { '--th-bg': '#f3f7fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e3edf4', '--th-text': '#263640', '--th-muted': '#5e7380', '--th-accent': '#4f7c96', '--th-border': 'rgba(79,124,150,0.22)' } },
-    { id: 'honey-cream', name: 'Kem mật ong nắng', swatch: '#b8833e', vars: { '--th-bg': '#fbf8f1', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffef9', '--th-card-bot': '#f4ebd9', '--th-text': '#3d3324', '--th-muted': '#7d705c', '--th-accent': '#b8833e', '--th-border': 'rgba(184,131,62,0.24)' } },
-    { id: 'mocha-latte', name: 'Nâu cà phê sữa', swatch: '#8c6249', vars: { '--th-bg': '#f7f3ef', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#fcfaf8', '--th-card-bot': '#ebe1d8', '--th-text': '#362921', '--th-muted': '#736055', '--th-accent': '#8c6249', '--th-border': 'rgba(140,98,73,0.24)' } },
-    { id: 'sunset-peach', name: 'Cam đào hoàng hôn', swatch: '#cc7152', vars: { '--th-bg': '#fcf6f2', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f7e6dc', '--th-text': '#402c25', '--th-muted': '#82675d', '--th-accent': '#cc7152', '--th-border': 'rgba(204,113,82,0.23)' } },
-    { id: 'nordic-slate', name: 'Xám xanh Bắc Âu', swatch: '#5c6e7e', vars: { '--th-bg': '#f4f6f8', '--th-surface': 'rgba(255,255,255,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#e5e9ee', '--th-text': '#293038', '--th-muted': '#616b75', '--th-accent': '#5c6e7e', '--th-border': 'rgba(92,110,126,0.22)' } },
-    { id: 'midnight-velvet', name: 'Đêm sao lãng mạn', swatch: '#2b2938', vars: { '--th-bg': '#191822', '--th-surface': 'rgba(36,34,48,0.88)', '--th-card-top': '#2a2838', '--th-card-bot': '#1f1d2b', '--th-text': '#f2eff7', '--th-muted': '#a39eb5', '--th-accent': '#e08a7b', '--th-border': 'rgba(224,138,123,0.25)' } }
+   const THEMES = [
+    { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b97867', vars:
+      { '--th-bg': '#f7f1eb', '--th-surface': 'rgba(255,250,245,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4',
+        '--th-text': '#302b28', '--th-muted': '#8d8178', '--th-accent': '#b97867', '--th-border': '#e6dcd3' } },
+    { id: 'blush-rose', name: 'Hồng phấn lãng mạn', swatch: '#c96b82', vars:
+      { '--th-bg': '#fdf6f8', '--th-surface': 'rgba(255,250,252,0.85)', '--th-card-top': '#ffffff', '--th-card-bot': '#f9e8ed',
+        '--th-text': '#422c33', '--th-muted': '#8a6872', '--th-accent': '#c96b82', '--th-border': 'rgba(201,107,130,0.22)' } },
+    { id: 'sage-garden', name: 'Xanh lá xô thơm', swatch: '#5f826b', vars:
+      { '--th-bg': '#f4f7f4', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e6ede7',
+        '--th-text': '#2c3830', '--th-muted': '#64756a', '--th-accent': '#5f826b', '--th-border': 'rgba(95,130,107,0.22)' } },
+    { id: 'lavender-mist', name: 'Tím oải hương dịu', swatch: '#7e6ca8', vars:
+      { '--th-bg': '#f7f5fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#ede8f5',
+        '--th-text': '#322b40', '--th-muted': '#6e6582', '--th-accent': '#7e6ca8', '--th-border': 'rgba(126,108,168,0.22)' } },
+    { id: 'ocean-breeze', name: 'Xanh biển tĩnh lặng', swatch: '#4f7c96', vars:
+      { '--th-bg': '#f3f7fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e3edf4',
+        '--th-text': '#263640', '--th-muted': '#5e7380', '--th-accent': '#4f7c96', '--th-border': 'rgba(79,124,150,0.22)' } },
+    { id: 'honey-cream', name: 'Kem mật ong nắng', swatch: '#b8833e', vars:
+      { '--th-bg': '#fbf8f1', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffef9', '--th-card-bot': '#f4ebd9',
+        '--th-text': '#3d3324', '--th-muted': '#7d705c', '--th-accent': '#b8833e', '--th-border': 'rgba(184,131,62,0.24)' } },
+    { id: 'mocha-latte', name: 'Nâu cà phê sữa', swatch: '#8c6249', vars:
+      { '--th-bg': '#f7f3ef', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#fcfaf8', '--th-card-bot': '#ebe1d8',
+        '--th-text': '#362921', '--th-muted': '#736055', '--th-accent': '#8c6249', '--th-border': 'rgba(140,98,73,0.24)' } },
+    { id: 'sunset-peach', name: 'Cam đào hoàng hôn', swatch: '#cc7152', vars:
+      { '--th-bg': '#fcf6f2', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f7e6dc',
+        '--th-text': '#402c25', '--th-muted': '#82675d', '--th-accent': '#cc7152', '--th-border': 'rgba(204,113,82,0.23)' } },
+    { id: 'nordic-slate', name: 'Xám xanh Bắc Âu', swatch: '#5c6e7e', vars:
+      { '--th-bg': '#f4f6f8', '--th-surface': 'rgba(255,255,255,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#e5e9ee',
+        '--th-text': '#293038', '--th-muted': '#616b75', '--th-accent': '#5c6e7e', '--th-border': 'rgba(92,110,126,0.22)' } },
+    { id: 'midnight-velvet', name: 'Đêm sao lãng mạn', swatch: '#2b2938', vars:
+      { '--th-bg': '#191822', '--th-surface': 'rgba(36,34,48,0.88)', '--th-card-top': '#2a2838', '--th-card-bot': '#1f1d2b',
+        '--th-text': '#f2eff7', '--th-muted': '#a39eb5', '--th-accent': '#e08a7b', '--th-border': 'rgba(224,138,123,0.25)' } },
+
+    /* --- 10 MÀU MỞ RỘNG (MÀU 11 ĐẾN MÀU 20) --- */
+    { id: 'ruby-wine', name: 'Đỏ rượu vang nồng nàn', swatch: '#9e2a3b', vars:
+      { '--th-bg': '#fbf4f5', '--th-surface': 'rgba(255,248,249,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#f5e1e4',
+        '--th-text': '#381c21', '--th-muted': '#805960', '--th-accent': '#9e2a3b', '--th-border': 'rgba(158,42,59,0.22)' } },
+    { id: 'emerald-forest', name: 'Xanh ngọc lục bảo', swatch: '#246b56', vars:
+      { '--th-bg': '#f1f7f5', '--th-surface': 'rgba(248,253,251,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#dfede8',
+        '--th-text': '#1b332c', '--th-muted': '#54736a', '--th-accent': '#246b56', '--th-border': 'rgba(36,107,86,0.22)' } },
+    { id: 'amber-gold', name: 'Vàng hổ phách rực rỡ', swatch: '#c78226', vars:
+      { '--th-bg': '#fcf8f0', '--th-surface': 'rgba(255,252,245,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#f7ebd4',
+        '--th-text': '#3b2c17', '--th-muted': '#806b4d', '--th-accent': '#c78226', '--th-border': 'rgba(199,130,38,0.24)' } },
+    { id: 'sakura-blossom', name: 'Hồng hoa anh đào', swatch: '#e36888', vars:
+      { '--th-bg': '#fff5f8', '--th-surface': 'rgba(255,248,250,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#fce3eb',
+        '--th-text': '#3d222b', '--th-muted': '#8c616f', '--th-accent': '#e36888', '--th-border': 'rgba(227,104,136,0.24)' } },
+    { id: 'sky-cerulean', name: 'Xanh thiên thanh', swatch: '#3989c9', vars:
+      { '--th-bg': '#f2f8fd', '--th-surface': 'rgba(247,251,255,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#e0effa',
+        '--th-text': '#1c3142', '--th-muted': '#58758c', '--th-accent': '#3989c9', '--th-border': 'rgba(57,137,201,0.22)' } },
+    { id: 'dark-chocolate', name: 'Nâu socola cổ điển', swatch: '#5c3a28', vars:
+      { '--th-bg': '#f5f0ec', '--th-surface': 'rgba(252,248,245,0.88)', '--th-card-top': '#fcf9f6', '--th-card-bot': '#e8ddd5',
+        '--th-text': '#2b1c14', '--th-muted': '#6e5649', '--th-accent': '#5c3a28', '--th-border': 'rgba(92,58,40,0.24)' } },
+    { id: 'plum-velvet', name: 'Tím mận chín quyến rũ', swatch: '#7a3b69', vars:
+      { '--th-bg': '#f9f3f7', '--th-surface': 'rgba(253,249,252,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#efe0eb',
+        '--th-text': '#331d2d', '--th-muted': '#78586f', '--th-accent': '#7a3b69', '--th-border': 'rgba(122,59,105,0.22)' } },
+    { id: 'olive-moss', name: 'Xanh rêu trầm ấm', swatch: '#687343', vars:
+      { '--th-bg': '#f5f6f0', '--th-surface': 'rgba(251,252,247,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#e7eadc',
+        '--th-text': '#2c301e', '--th-muted': '#676d53', '--th-accent': '#687343', '--th-border': 'rgba(104,115,67,0.22)' } },
+    { id: 'pearl-minimal', name: 'Trắng ngọc trai tinh khôi', swatch: '#525252', vars:
+      { '--th-bg': '#fafafa', '--th-surface': 'rgba(255,255,255,0.92)', '--th-card-top': '#ffffff', '--th-card-bot': '#f2f2f2',
+        '--th-text': '#1c1c1c', '--th-muted': '#6e6e6e', '--th-accent': '#383838', '--th-border': 'rgba(0,0,0,0.12)' } },
+    { id: 'obsidian-gold', name: 'Đen huyền ánh vàng kim', swatch: '#d4af37', vars:
+      { '--th-bg': '#121110', '--th-surface': 'rgba(26,24,22,0.9)', '--th-card-top': '#1f1d1a', '--th-card-bot': '#171513',
+        '--th-text': '#f5efe6', '--th-muted': '#a3998b', '--th-accent': '#d4af37', '--th-border': 'rgba(212,175,55,0.28)' } }
   ];
+
 
   const widget = document.createElement('div');
   widget.className = 'theme-widget';
