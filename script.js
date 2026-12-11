@@ -1096,32 +1096,36 @@ if (roomRef) {
     return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
   }
 
-  document.getElementById('tab-post').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!checkAdminPin(document.getElementById('postPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
-    const files = document.getElementById('mediaFilesInput').files;
-    const milestoneDate = document.getElementById('postMilestoneDateInput').value;
-    const title = document.getElementById('postTitleInput').value.trim();
-    const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
-    const btn = document.getElementById('postSubmitBtn');
-    if (!files.length) return;
-    try {
-      btn.disabled = true;
-      statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
-      const uploadedMedia = [];
-      for (let i = 0; i < files.length; i++) {
-       const up = await uploadToCloudinary(files[i]);
-        up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
-        uploadedMedia.push(up);
-      }
-      await memoriesCol.add({ milestoneDate: milestoneDate, media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      handlePinSuccess(e.target);
-      e.target.reset();
-      notesBox.innerHTML = '';
-      statusMsg.textContent = '✅ Đã đăng kỷ niệm thành công!';
-      setTimeout(() => backdrop.classList.remove('open'), 800);
-    } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
-  });
+ document.getElementById('tab-post').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const isFriendGuestPost = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
+  const pinInputEl = document.getElementById('postPinInput');
+  const isAdminVerified = checkAdminPin(pinInputEl ? pinInputEl.value : '');
+  if (!isFriendGuestPost && !isAdminVerified) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+  const files = document.getElementById('mediaFilesInput').files;
+  const milestoneDate = document.getElementById('postMilestoneDateInput').value;
+  const title = document.getElementById('postTitleInput').value.trim();
+  const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
+  const btn = document.getElementById('postSubmitBtn');
+  if (!files.length) return;
+  try {
+    btn.disabled = true;
+    statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
+    const uploadedMedia = [];
+    for (let i = 0; i < files.length; i++) {
+      const up = await uploadToCloudinary(files[i]);
+      up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
+      uploadedMedia.push(up);
+    }
+    await memoriesCol.add({ milestoneDate: milestoneDate, media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    if (isAdminVerified) handlePinSuccess(e.target);
+    e.target.reset();
+    notesBox.innerHTML = '';
+    statusMsg.textContent = isFriendGuestPost && !isAdminVerified ? '✅ Đã gửi lưu bút bạn bè thành công!' : '✅ Đã đăng kỷ niệm thành công!';
+    setTimeout(() => backdrop.classList.remove('open'), 800);
+  } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
+});
+
 
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
     e.preventDefault();
