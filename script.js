@@ -885,10 +885,9 @@ if (roomRef) {
 }
 
   
- async function uploadMediaToCloudinary(file) {
-
+  async function uploadToCloudinary(file) {
     const formData = new FormData();
-    const fileToUpload = await compressImageFile(file);
+    const fileToUpload = isHighQualityRoom ? file : await compressImageFile(file);
     formData.append('file', fileToUpload);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
     const cloudHost = ['api', 'cloudinary', 'com'].join('.');
@@ -897,9 +896,9 @@ if (roomRef) {
     const data = await res.json();
     
     let finalUrl = data.secure_url;
-      if (data.resource_type === 'image' && finalUrl.includes('/upload/')) {
-    finalUrl = finalUrl.replace('/upload/', '/upload/f_auto,q_auto/');
-  }
+    if (!isHighQualityRoom && data.resource_type === 'image' && finalUrl.includes('/upload/')) {
+      finalUrl = finalUrl.replace('/upload/', '/upload/f_auto,q_auto/');
+    }
 
     if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
     return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
