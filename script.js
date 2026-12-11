@@ -23,6 +23,26 @@ let currentRoomId = (urlParams.get('id') || '').trim();
 const roomRef = currentRoomId ? db.collection('rooms').doc(currentRoomId) : null;
 const memoriesCol = roomRef ? roomRef.collection('memories') : null;
 
+// === CẤU HÌNH 3 LỚP ĐA MẪU (PURPOSE / TIER / SKIN) ===
+let currentRoomConfig = {
+  purpose: 'love',   // 'love' | 'friends' | 'family'
+  tier: 'basic',     // 'basic' | 'married' | 'baby'
+  skin: 'minimal'    // 'minimal' | 'vibrant' | 'polaroid'
+};
+
+function applyRoomConfig(rawData = {}) {
+  currentRoomConfig = {
+    purpose: ['love', 'friends', 'family'].includes(rawData.purpose) ? rawData.purpose : 'love',
+    tier: ['basic', 'married', 'baby'].includes(rawData.tier) ? rawData.tier : 'basic',
+    skin: ['minimal', 'vibrant', 'polaroid'].includes(rawData.skin) ? rawData.skin : 'minimal'
+  };
+  document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
+  document.body.setAttribute('data-tier', currentRoomConfig.tier);
+  document.body.setAttribute('data-skin', currentRoomConfig.skin);
+}
+applyRoomConfig();
+
+
 function createRoomSlug(n1, n2) {
   const clean = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const rand = Math.random().toString(36).substring(2, 6);
@@ -132,6 +152,9 @@ document.getElementById('setupCoupleForm').addEventListener('submit', async (e) 
       name1: clean1,
       name2: clean2,
       adminPin: cleanPin,
+       purpose: currentRoomConfig.purpose,
+      tier: currentRoomConfig.tier,
+      skin: currentRoomConfig.skin,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
@@ -435,6 +458,7 @@ if (roomRef) {
     const data = doc.data();
     if (data.adminPin) activeAdminPin = data.adminPin;
     isHighQualityRoom = Boolean(data.highQuality);
+    applyRoomConfig(data);
     if (data.name1 && data.name2) applyCoupleNames(data.name1, data.name2);
     if (data.startDate) { currentStartDateStr = data.startDate; tickLoveCounter(); }
     if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
