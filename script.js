@@ -1669,7 +1669,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   animateParticles();
 })();
-/* === GIAI ĐOẠN 4 & 5: BỘ SƯU TẬP 10 GIAO DIỆN ĐỘC QUYỀN === */
+/* === GIAI ĐOẠN 4 & 5: 10 STYLE ĐỘC QUYỀN + ĐỒNG BỘ 20 BẢNG MÀU === */
 (function initSkinSwitcher() {
   const timelineEl = document.querySelector('.timeline');
   if (!timelineEl || document.getElementById('skinSwitcherBar')) return;
@@ -1696,6 +1696,26 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   timelineEl.parentNode.insertBefore(bar, timelineEl);
 
+  function clearCustomBodyVars() {
+    ['--th-bg', '--th-surface', '--th-card-top', '--th-card-bot', '--th-text', '--th-muted', '--th-accent', '--th-border']
+      .forEach(v => document.body.style.removeProperty(v));
+  }
+
+  function applyRootVarsToBody() {
+    const rootStyle = document.documentElement.style;
+    ['--th-bg', '--th-surface', '--th-card-top', '--th-card-bot', '--th-text', '--th-muted', '--th-accent', '--th-border']
+      .forEach(v => {
+        const val = rootStyle.getPropertyValue(v);
+        if (val) document.body.style.setProperty(v, val);
+      });
+  }
+
+  // Tự động nhận diện khi khách bấm vào nút chọn 20 màu ở góc màn hình
+  const rootObserver = new MutationObserver(() => {
+    applyRootVarsToBody();
+  });
+  rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+
   function syncSkinButtons(skinName) {
     const target = (skinName === 'editorial' || !skinName) ? 'minimal' : skinName;
     if (document.body.getAttribute('data-skin') !== target) {
@@ -1713,6 +1733,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         alert('✨ Giao diện "' + btn.textContent.trim() + '" thuộc gói Nâng cấp Đa giao diện. Liên hệ Admin để mở khóa ngay nhé!');
         return;
       }
+      clearCustomBodyVars();
       syncSkinButtons(chosen);
       if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
         currentRoomConfig.skin = chosen;
