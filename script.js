@@ -355,7 +355,8 @@ function tickLoveCounter() {
   const targetDate = new Date(currentStartDateStr), now = new Date();
   if (isNaN(targetDate.getTime())) return;
 
-  const cfg = window.currentRoomConfig || { purpose: 'love', tier: 'basic' };
+  const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) ? currentRoomConfig : { purpose: 'love', tier: 'basic' };
+
   const isCountdown = (cfg.purpose === 'friends' && Boolean(window.isCountdownRoom));
   const d1 = isCountdown ? now : targetDate;
   const d2 = isCountdown ? targetDate : now;
