@@ -42,8 +42,15 @@
     .room-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
     .room-info h3 { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 500; }
     .room-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
-    .room-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
     .status { text-align: center; color: var(--accent); font-size: 13px; margin-top: 10px; }
+    .hq-toggle {
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px;
+      font-weight: 600; cursor: pointer; background: var(--card); user-select: none;
+    }
+    .hq-toggle input { width: auto; margin: 0; accent-color: var(--accent); cursor: pointer; }
+    .hq-toggle.is-vip { border-color: var(--accent); background: var(--soft); color: var(--accent); }
   </style>
 </head>
 <body>
@@ -68,7 +75,7 @@
       <div class="room-list" id="roomList"></div>
     </div>
   </div>
-    <script>
+  <script>
     (function() {
       var gstaticHost = ['www', 'gstatic', 'com'].join('.');
       var base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
@@ -84,7 +91,6 @@
     })();
 
     function initAdminPage() {
-      // === MẬT KHẨU CHỦ CỦA RIÊNG BẠN ===
       const MASTER_ADMIN_PIN = "202688";
 
       const firebaseConfig = {
@@ -100,7 +106,7 @@
 
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
-      let allRooms = [];
+      let allRooms = new Array();
 
       const loginView = document.getElementById('loginView');
       const adminView = document.getElementById('adminView');
@@ -144,6 +150,8 @@
         filtered.forEach(room => {
           const fullLink = getBaseUrl() + '?id=' + encodeURIComponent(room.id);
           const createdStr = room.createdAt ? new Date(room.createdAt.toMillis()).toLocaleDateString('vi-VN') : 'Không rõ';
+          const isHQ = Boolean(room.highQuality);
+
           const card = document.createElement('div');
           card.className = 'room-card';
           card.innerHTML =
@@ -152,12 +160,31 @@
               '<div class="room-meta">Mã: <strong>' + room.id + '</strong> · Ngày tạo: ' + createdStr + '<br>Mật khẩu khách: <strong>' + (room.adminPin || 'Trống') + '</strong></div>' +
             '</div>' +
             '<div class="room-actions">' +
+              '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, cho phép tải ảnh gốc 100%">' +
+                '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
+              '</label>' +
               '<a class="btn btn-primary" href="' + fullLink + '" target="_blank">Mở trang</a>' +
               '<button type="button" class="btn copy-btn">Copy link</button>' +
               '<button type="button" class="btn edit-btn">Đổi tên / Pass</button>' +
               '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
             '</div>';
 
+          const hqLabel = card.querySelector('.hq-toggle');
+          const hqChk = card.querySelector('.hq-chk');
+          hqChk.addEventListener('change', async function () {
+            const checked = this.checked;
+            this.disabled = true;
+            try {
+              await db.collection('rooms').doc(room.id).update({ highQuality: checked });
+              room.highQuality = checked;
+              hqLabel.classList.toggle('is-vip', checked);
+            } catch (err) {
+              alert('Lỗi cập nhật gói ảnh gốc: ' + err.message);
+              this.checked = !checked;
+            } finally {
+              this.disabled = false;
+            }
+          });
           card.querySelector('.copy-btn').addEventListener('click', function () {
             navigator.clipboard.writeText(fullLink).then(() => {
               this.textContent = '✓ Đã copy';
@@ -183,7 +210,7 @@
             this.disabled = true; this.textContent = 'Đang xóa...';
             try {
               const memSnap = await db.collection('rooms').doc(room.id).collection('memories').get();
-              const cloudItems = [];
+              const cloudItems = new Array();
               const batch = db.batch();
               memSnap.forEach(doc => {
                 const d = doc.data();
@@ -210,7 +237,7 @@
 
       function loadAllRooms() {
         db.collection('rooms').orderBy('createdAt', 'desc').onSnapshot(snap => {
-          allRooms = [];
+          allRooms = new Array();
           snap.forEach(doc => allRooms.push(Object.assign({ id: doc.id }, doc.data())));
           renderRooms(document.getElementById('searchInput').value);
         });
