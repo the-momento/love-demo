@@ -1838,18 +1838,15 @@ body.has-custom-bg .love-counter-box {
   opacity: 0.65;
 }
 
-/* Khung số tối giản giữ nguyên hiệu ứng lật mượt mà */
+/* Khung số tối giản giữ nguyên hiệu ứng lật mượt mà trên cả PC & điện thoại */
 .flip-card {
   position: relative !important;
-  width: 64px !important;
-  height: 46px !important;
+  width: 68px !important;
+  height: 60px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
 }
 
 .flip-card::before,
@@ -1857,23 +1854,38 @@ body.has-custom-bg .love-counter-box {
   display: none !important;
 }
 
-/* Chữ số thanh thoát, thẳng hàng, giữ trọn hiệu ứng lật */
-.flip-card span,
-.flip-num,
 .flip-top,
 .flip-bottom,
+.flip-leaf,
 .flip-leaf-front,
 .flip-leaf-back {
   background: transparent !important;
+  background-image: none !important;
   border: none !important;
   box-shadow: none !important;
   font-family: var(--font-serif) !important;
-  font-size: clamp(28px, 4.2vw, 36px) !important;
+  font-size: 32px !important;
   font-weight: 600 !important;
+  line-height: 60px !important;
   color: var(--th-accent) !important;
   font-variant-numeric: tabular-nums !important;
-  letter-spacing: -0.02em !important;
 }
+
+@media (max-width: 520px) {
+  .flip-card {
+    width: 56px !important;
+    height: 48px !important;
+  }
+  .flip-top,
+  .flip-bottom,
+  .flip-leaf,
+  .flip-leaf-front,
+  .flip-leaf-back {
+    font-size: 26px !important;
+    line-height: 48px !important;
+  }
+}
+
 
 
 .counter-label {
