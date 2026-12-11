@@ -1836,3 +1836,61 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
+/* === ĐỒNG BỘ "CHỈ HỎI MẬT KHẨU 1 LẦN" CHO CẢ TAB THÊM ẢNH / KỶ NIỆM === */
+(function syncPostPinMemory() {
+  const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
+  const storageFlagKey = 'momento_pin_unlocked_' + roomId;
+  const storageValKey = 'momento_pin_saved_' + roomId;
+
+  const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
+
+  function getSavedPin() {
+    if (sessionStorage.getItem(storageValKey)) return sessionStorage.getItem(storageValKey);
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      const v = sessionStorage.getItem(k);
+      if (k && v && v !== 'true' && v !== 'false' && (k.toLowerCase().includes('pin') || k.includes(roomId))) {
+        return v;
+      }
+    }
+    return '';
+  }
+
+  function applySavedPinToAll() {
+    const saved = getSavedPin();
+    const isUnlocked = sessionStorage.getItem(storageFlagKey) === 'true' || Boolean(saved);
+    if (!isUnlocked || !saved) return;
+
+    pinIds.forEach(id => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      if (!inp.value) inp.value = saved;
+      const form = inp.closest('form');
+      if (form) {
+        form.querySelectorAll('.pin-group, .remember-group').forEach(el => {
+          el.style.display = 'none';
+        });
+      }
+    });
+  }
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
+    const inp = form.querySelector('input[type="password"]');
+    const chk = form.querySelector('.remember-pin-chk');
+    if (inp && inp.value.trim() && (!chk || chk.checked)) {
+      sessionStorage.setItem(storageFlagKey, 'true');
+      sessionStorage.setItem(storageValKey, inp.value.trim());
+      setTimeout(applySavedPinToAll, 500);
+    }
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.admin-fab, .modal-tab')) {
+      setTimeout(applySavedPinToAll, 50);
+    }
+  }, true);
+
+  setTimeout(applySavedPinToAll, 600);
+})();
