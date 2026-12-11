@@ -1325,3 +1325,11 @@ body.is-landing-home .cover-footer-tag {
     padding: 40px 24px;
   }
 }
+/* === ẨN NHẸ CHỮ MẶC ĐỊNH KHI LINK LẺ ĐANG TẢI DỮ LIỆU THẬT === */
+body.loading-room #cover .cover-inner {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+body.loading-room.room-ready #cover .cover-inner {
+  opacity: 1;
+}
