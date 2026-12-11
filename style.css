@@ -1838,15 +1838,18 @@ body.has-custom-bg .love-counter-box {
   opacity: 0.65;
 }
 
-/* Xóa bỏ khung ô vuông lịch lật cũ & đường gạch ngang giữa số */
+/* Khung số tối giản giữ nguyên hiệu ứng lật mượt mà */
 .flip-card {
-  width: auto !important;
-  height: auto !important;
+  position: relative !important;
+  width: 64px !important;
+  height: 46px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
 .flip-card::before,
@@ -1854,16 +1857,24 @@ body.has-custom-bg .love-counter-box {
   display: none !important;
 }
 
-/* Chữ số thanh thoát, thẳng hàng không rung lắc khi giây nhảy */
-.flip-num {
+/* Chữ số thanh thoát, thẳng hàng, giữ trọn hiệu ứng lật */
+.flip-card span,
+.flip-num,
+.flip-top,
+.flip-bottom,
+.flip-leaf-front,
+.flip-leaf-back {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   font-family: var(--font-serif) !important;
-  font-size: clamp(26px, 4.2vw, 34px) !important;
+  font-size: clamp(28px, 4.2vw, 36px) !important;
   font-weight: 600 !important;
-  line-height: 1.15 !important;
   color: var(--th-accent) !important;
   font-variant-numeric: tabular-nums !important;
   letter-spacing: -0.02em !important;
 }
+
 
 .counter-label {
   margin-top: 6px !important;
