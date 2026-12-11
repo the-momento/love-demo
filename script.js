@@ -852,6 +852,66 @@ if (roomRef) {
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
   });
+    document.getElementById('tab-bg').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!checkAdminPin(document.getElementById('bgPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const file = bgFileInputEl.files[0];
+    const newOpacity = Number(bgOpacitySliderEl.value);
+    const btn = document.getElementById('bgSubmitBtn');
+    if (!file && !currentBgImageUrl) {
+      statusMsg.textContent = '⚠️ Vui lòng chọn một tấm ảnh nền trước!';
+      return;
+    }
+    try {
+      btn.disabled = true;
+      let finalBgUrl = currentBgImageUrl;
+      let finalPublicId = currentBgPublicId;
+
+      if (file) {
+        statusMsg.textContent = '⏳ Đang tải ảnh nền lên...';
+        const uploaded = await uploadToCloudinary(file);
+        if (currentBgPublicId) {
+          const pin = sessionStorage.getItem(pinValSessionKey) || activeAdminPin;
+          fetch(DELETE_WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pin: pin, items: [{ publicId: currentBgPublicId, type: 'image' }], roomId: currentRoomId })
+          }).catch(() => {});
+        }
+        finalBgUrl = uploaded.url;
+        finalPublicId = uploaded.publicId;
+      }
+
+      await roomRef.set({ bgImage: finalBgUrl, bgPublicId: finalPublicId, bgOpacity: newOpacity }, { merge: true });
+      handlePinSuccess(e.target);
+      bgFileInputEl.value = '';
+      statusMsg.textContent = '✅ Đã lưu ảnh nền & độ mờ!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ảnh nền: ' + err.message; } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('bgRemoveBtn').addEventListener('click', async () => {
+    if (!checkAdminPin(document.getElementById('bgPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const rmBtn = document.getElementById('bgRemoveBtn');
+    try {
+      rmBtn.disabled = true;
+      statusMsg.textContent = '⏳ Đang gỡ ảnh nền...';
+      if (currentBgPublicId) {
+        const pin = sessionStorage.getItem(pinValSessionKey) || activeAdminPin;
+        await fetch(DELETE_WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: pin, items: [{ publicId: currentBgPublicId, type: 'image' }], roomId: currentRoomId })
+        }).catch(() => {});
+      }
+      await roomRef.set({ bgImage: '', bgPublicId: '', bgOpacity: 25 }, { merge: true });
+      handlePinSuccess(document.getElementById('tab-bg'));
+      bgFileInputEl.value = '';
+      statusMsg.textContent = '✅ Đã gỡ bỏ ảnh nền!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi gỡ nền: ' + err.message; } finally { rmBtn.disabled = false; }
+  });
+
   const editBackdrop = document.createElement('div');
   editBackdrop.className = 'modal-backdrop';
   editBackdrop.innerHTML =
