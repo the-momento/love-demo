@@ -1716,3 +1716,51 @@ body.has-custom-bg .love-counter-box {
     font-size: 18.5px;
   }
 }
+/* ===== 15. KHẮC PHỤC TRIỆT ĐỂ NÚT TAB ẢNH NỀN & CHUYỂN TAB MƯỢT 60FPS ===== */
+#tab-bg > div:last-of-type {
+  display: grid !important;
+  grid-template-columns: 1.8fr 1fr !important;
+  gap: 10px !important;
+  align-items: stretch !important;
+  margin-top: 8px;
+}
+
+#tab-bg #bgSubmitBtn,
+#tab-bg #bgRemoveBtn {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 12px 10px !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 12px !important;
+}
+
+#tab-bg #bgRemoveBtn {
+  background: #a84a4a !important;
+}
+
+#tab-bg #bgRemoveBtn:hover {
+  background: #8f3b3b !important;
+}
+
+/* Chuyển tab êm mượt không giật khung */
+.modal-box {
+  max-height: 88vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  transition: height 0.42s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+
+.tab-content {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.tab-content.tab-active {
+  opacity: 1;
+  transform: translateY(0);
+}
