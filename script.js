@@ -790,17 +790,13 @@ if (roomRef) {
     backdrop.classList.remove('open');
   });
 
-    const modalBoxEl = backdrop.querySelector('.modal-box');
+      const modalBoxEl = backdrop.querySelector('.modal-box');
 
   function activateTabSmooth(targetTabName, animateHeight = true) {
     const targetForm = document.getElementById('tab-' + targetTabName);
     if (!targetForm) return;
 
-    let startHeight = 0;
-    if (animateHeight && modalBoxEl) {
-      startHeight = modalBoxEl.offsetHeight;
-      modalBoxEl.style.height = startHeight + 'px';
-    }
+    const startHeight = modalBoxEl ? modalBoxEl.getBoundingClientRect().height : 0;
 
     backdrop.querySelectorAll('.tab-content').forEach((c) => {
       c.style.display = 'none';
@@ -809,21 +805,24 @@ if (roomRef) {
 
     targetForm.style.display = 'block';
 
-    if (animateHeight && modalBoxEl) {
+    if (animateHeight && modalBoxEl && startHeight > 0) {
       modalBoxEl.style.height = 'auto';
-      const endHeight = modalBoxEl.offsetHeight;
+      const endHeight = modalBoxEl.getBoundingClientRect().height;
       modalBoxEl.style.height = startHeight + 'px';
-      void modalBoxEl.offsetHeight;
+      modalBoxEl.offsetHeight;
       modalBoxEl.style.height = endHeight + 'px';
-      setTimeout(() => { modalBoxEl.style.height = 'auto'; }, 460);
+
+      clearTimeout(modalBoxEl._heightTimer);
+      modalBoxEl._heightTimer = setTimeout(() => {
+        modalBoxEl.style.height = 'auto';
+      }, 430);
     }
 
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        targetForm.classList.add('tab-active');
-      });
+      targetForm.classList.add('tab-active');
     });
   }
+
 
   document.getElementById('tab-post').classList.add('tab-active');
 
