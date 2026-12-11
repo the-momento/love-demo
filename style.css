@@ -516,3 +516,57 @@ body.has-custom-bg .memory-card { background: color-mix(in srgb, var(--th-surfac
   .admin-fab { left: 14px; bottom: 16px; }
   .theme-widget { right: 14px; bottom: 16px; }
 }
+/* ===== 9. ĐỒNG HỒ LẬT 1 HÀNG + ANIMATION 3D CHUẨN TRÊN ĐIỆN THOẠI ===== */
+@media (max-width: 768px) {
+  .love-counter-box {
+    margin: 0 12px 22px !important;
+    padding: 18px 8px 16px !important;
+  }
+
+  .love-counter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  .counter-unit {
+    gap: 6px !important;
+  }
+
+  .flip-card {
+    width: 100% !important;
+    max-width: 48px !important;
+    height: 46px !important;
+    font-size: 20px !important;
+    border-radius: 9px !important;
+    perspective: 450px !important;
+  }
+
+  /* Rãnh ngang nằm chính xác giữa chiều cao 46px (46 / 2 = 23px) */
+  .flip-card::after {
+    top: 22.5px !important;
+  }
+
+  .flip-card .top,
+  .flip-card .bottom,
+  .flip-card .flap-top,
+  .flip-card .flap-bottom {
+    height: 23px !important;
+    line-height: 46px !important;
+  }
+
+  .flip-card .top,
+  .flip-card .flap-top {
+    border-radius: 9px 9px 0 0 !important;
+  }
+
+  .flip-card .bottom,
+  .flip-card .flap-bottom {
+    line-height: 0 !important;
+    border-radius: 0 0 9px 9px !important;
+  }
+
+  .counter-label {
+    font-size: 10.5px !important;
+  }
+}
