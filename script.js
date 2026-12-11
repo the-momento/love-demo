@@ -352,21 +352,26 @@ function updateFlipCard(id, newVal) {
 function pad2(n) { return String(Math.max(0, n)).padStart(2, '0'); }
 
 function tickLoveCounter() {
-  const start = new Date(currentStartDateStr), now = new Date();
-  if (isNaN(start.getTime())) return;
-  let diffMs = Math.max(0, now - start);
+  const targetDate = new Date(currentStartDateStr), now = new Date();
+  if (isNaN(targetDate.getTime())) return;
 
-  let years = now.getFullYear() - start.getFullYear();
-  let months = now.getMonth() - start.getMonth();
-  let days = now.getDate() - start.getDate();
-  let hours = now.getHours() - start.getHours();
-  let mins = now.getMinutes() - start.getMinutes();
-  let secs = now.getSeconds() - start.getSeconds();
+  const cfg = window.currentRoomConfig || { purpose: 'love', tier: 'basic' };
+  const isCountdown = (cfg.purpose === 'friends' && Boolean(window.isCountdownRoom));
+  const d1 = isCountdown ? now : targetDate;
+  const d2 = isCountdown ? targetDate : now;
+  const diffMs = Math.max(0, d2 - d1);
+
+  let years = d2.getFullYear() - d1.getFullYear();
+  let months = d2.getMonth() - d1.getMonth();
+  let days = d2.getDate() - d1.getDate();
+  let hours = d2.getHours() - d1.getHours();
+  let mins = d2.getMinutes() - d1.getMinutes();
+  let secs = d2.getSeconds() - d1.getSeconds();
 
   if (secs < 0) { secs += 60; mins--; }
   if (mins < 0) { mins += 60; hours--; }
   if (hours < 0) { hours += 24; days--; }
-  if (days < 0) { days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); months--; }
+  if (days < 0) { days += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate(); months--; }
   if (months < 0) { months += 12; years--; }
   if (years < 0) { years = months = days = hours = mins = secs = 0; }
 
@@ -376,14 +381,45 @@ function tickLoveCounter() {
   updateFlipCard('fc-years', yStr); updateFlipCard('fc-months', moStr); updateFlipCard('fc-days', dStr);
   updateFlipCard('fc-hours', hStr); updateFlipCard('fc-mins', miStr); updateFlipCard('fc-secs', sStr);
 
+  // Cập nhật tiêu đề & nhãn cột đồng hồ theo Mục đích & Giai đoạn
+  const titleEl = document.querySelector('.love-counter-title, .counter-title');
+  const firstUnitLabel = document.querySelector('.counter-unit:first-child .counter-label');
+  const miniLabelEl = document.querySelector('.mini-sticky-clock .mini-label');
+
+  let headerText = 'Mình đã bên nhau';
+  let firstUnitText = 'Năm';
+  let summaryPrefix = 'Tổng cộng ';
+  let summaryMid = ' ngày kể từ ';
+
+  if (cfg.tier === 'baby') {
+    headerText = 'Hành trình lớn khôn của Bé';
+    firstUnitText = 'Tuổi';
+    summaryPrefix = 'Bé đã chào đời được ';
+    summaryMid = ' ngày kể từ ';
+  } else if (cfg.purpose === 'family' || cfg.tier === 'married') {
+    headerText = 'Tổ ấm bên nhau';
+    summaryPrefix = 'Gia đình hạnh phúc ';
+    summaryMid = ' ngày kể từ ';
+  } else if (cfg.purpose === 'friends') {
+    headerText = isCountdown ? 'Đếm ngược tới sự kiện' : 'Thanh xuân bên nhau';
+    summaryPrefix = isCountdown ? 'Còn ' : 'Cùng nhau lưu giữ ';
+    summaryMid = isCountdown ? ' ngày nữa tới ' : ' ngày thanh xuân từ ';
+  }
+
+  if (titleEl) titleEl.textContent = headerText;
+  if (firstUnitLabel) firstUnitLabel.textContent = firstUnitText;
+  if (miniLabelEl) miniLabelEl.textContent = headerText;
+
   const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-const totalEl = document.getElementById('loveTotalDays');
-const startDateLabel = start.getDate() + '/' + (start.getMonth() + 1) + '/' + start.getFullYear();
-if (totalEl) totalEl.textContent = 'Tổng cộng ' + totalDays.toLocaleString('vi-VN') + ' ngày kể từ ' + startDateLabel;
+  const totalEl = document.getElementById('loveTotalDays');
+  const dateLabel = targetDate.getDate() + '/' + (targetDate.getMonth() + 1) + '/' + targetDate.getFullYear();
+  if (totalEl) totalEl.textContent = summaryPrefix + totalDays.toLocaleString('vi-VN') + summaryMid + dateLabel;
 
   const miniText = document.getElementById('miniClockText');
-  if (miniText) miniText.textContent = yStr + ' năm · ' + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
+  const unitName = (cfg.tier === 'baby') ? ' tuổi · ' : ' năm · ';
+  if (miniText) miniText.textContent = yStr + unitName + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
 }
+
 
 setInterval(tickLoveCounter, 1000);
 tickLoveCounter();
