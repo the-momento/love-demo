@@ -1789,3 +1789,112 @@ body.has-custom-bg .love-counter-box {
   border-width: 1px !important;
   opacity: 0.28 !important;
 }
+/* ===== 17. KHUNG ĐỒNG HỒ ĐẾM NGÀY PHONG CÁCH TỐI GIẢN HIỆN ĐẠI (EDITORIAL MINIMAL) ===== */
+.love-counter-box {
+  max-width: 580px !important;
+  margin: 0 auto 28px !important;
+  padding: 24px 20px 20px !important;
+  background: color-mix(in srgb, var(--th-card-top) 75%, transparent) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid var(--th-border) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 8px 28px rgba(45, 35, 28, 0.03) !important;
+}
+
+.love-counter-title {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.16em !important;
+  color: var(--th-muted) !important;
+  margin-bottom: 16px !important;
+}
+
+.counter-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, 1fr) !important;
+  gap: 0 !important;
+  align-items: center !important;
+}
+
+.counter-item {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 2px !important;
+}
+
+/* Đường phân cách dọc siêu mảnh giữa các cột số */
+.counter-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 18%;
+  height: 64%;
+  width: 1px;
+  background: var(--th-border);
+  opacity: 0.65;
+}
+
+/* Xóa bỏ khung ô vuông lịch lật cũ & đường gạch ngang giữa số */
+.flip-card {
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.flip-card::before,
+.flip-card::after {
+  display: none !important;
+}
+
+/* Chữ số thanh thoát, thẳng hàng không rung lắc khi giây nhảy */
+.flip-num {
+  font-family: var(--font-serif) !important;
+  font-size: clamp(26px, 4.2vw, 34px) !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  color: var(--th-accent) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: -0.02em !important;
+}
+
+.counter-label {
+  margin-top: 6px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--th-muted) !important;
+}
+
+.love-total-days {
+  margin-top: 16px !important;
+  padding-top: 12px !important;
+  border-top: 1px dashed var(--th-border) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--th-text) !important;
+  opacity: 0.85;
+}
+
+/* Tối ưu trên điện thoại nhỏ: chia 3 cột x 2 hàng cân đối */
+@media (max-width: 520px) {
+  .love-counter-box {
+    margin: 0 16px 24px !important;
+    padding: 20px 14px 16px !important;
+  }
+  .counter-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    row-gap: 14px !important;
+  }
+  .counter-item:nth-child(3)::after {
+    display: none !important;
+  }
+}
