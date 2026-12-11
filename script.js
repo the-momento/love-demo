@@ -585,7 +585,12 @@ if (roomRef) {
 
                     const cap = document.createElement('div');
                     cap.className = 'story-caption';
-                    cap.textContent = m.caption || 'Bấm xem chi tiết';
+                    const noteText = mediaItem.note || mediaItem.caption || '';
+                    if (noteText) {
+                    cap.textContent = noteText;
+                    storyCard.appendChild(cap);
+                    }
+
                     storyCard.appendChild(cap);
 
                     storyCard.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
