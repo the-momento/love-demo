@@ -85,17 +85,64 @@ function toggleMusic() {
   }
 }
 
+const PURPOSE_TEMPLATES = {
+  love: {
+    icon: '♥',
+    eyebrow: 'GÓC NHỎ KỶ NIỆM',
+    coverTitle: 'Little Moments,<br><em>Bigger Love.</em>',
+    coverTag: 'DÀNH RIÊNG CHO HAI ĐỨA MÌNH',
+    heroEyebrow: 'OUR LITTLE STORY',
+    heroTitle: 'Vài <em>kỷ niệm</em> của hai đứa nhóc',
+    ending: 'Vẫn còn rất nhiều chương đẹp phía trước... ♥'
+  },
+  friends: {
+    icon: '✦',
+    eyebrow: 'GÓC THANH XUÂN & LƯU BÚT',
+    coverTitle: 'Good Times,<br><em>Crazy Friends.</em>',
+    coverTag: 'LƯU GIỮ THANH XUÂN CÙNG NHAU',
+    heroEyebrow: 'OUR FRIENDSHIP ARCHIVE',
+    heroTitle: 'Những <em>khoảnh khắc</em> không thể quên',
+    ending: 'Thanh xuân rực rỡ nhất là khi có nhau... ✦'
+  },
+  family: {
+    icon: '⌂',
+    eyebrow: 'NHẬT KÝ TỔ ẤM NHỎ',
+    coverTitle: 'Our Home,<br><em>Our Little World.</em>',
+    coverTag: 'HÀNH TRÌNH YÊU THƯƠNG CỦA GIA ĐÌNH',
+    heroEyebrow: 'OUR FAMILY CHRONICLE',
+    heroTitle: 'Từng <em>dấu chân</em> lớn khôn mỗi ngày',
+    ending: 'Gia đình là nơi bình yên nhất để trở về... ⌂'
+  }
+};
+
+function applyPurposeTexts() {
+  const p = (window.currentRoomConfig && window.currentRoomConfig.purpose) || 'love';
+  const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
+  const setHtml = (sel, val) => { const el = document.querySelector(sel); if (el) el.innerHTML = val; };
+  const setText = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
+  setText('.eyebrow', tpl.eyebrow);
+  setHtml('.cover-title', tpl.coverTitle);
+  setText('.cover-footer-tag', tpl.coverTag);
+  setText('.hero-eyebrow', tpl.heroEyebrow);
+  setHtml('.memories-title', tpl.heroTitle);
+  setText('.ending', tpl.ending);
+}
+
 function applyCoupleNames(name1, name2) {
+  applyPurposeTexts();
+  const p = (window.currentRoomConfig && window.currentRoomConfig.purpose) || 'love';
+  const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
   const topbarNamesEl = document.querySelector('.topbar-names');
   if (topbarNamesEl && name1 && name2) {
     topbarNamesEl.innerHTML = '';
     topbarNamesEl.appendChild(document.createTextNode(name1 + ' '));
-    const heart = document.createElement('span');
-    heart.textContent = '♥';
-    topbarNamesEl.appendChild(heart);
+    const iconSpan = document.createElement('span');
+    iconSpan.textContent = tpl.icon;
+    topbarNamesEl.appendChild(iconSpan);
     topbarNamesEl.appendChild(document.createTextNode(' ' + name2));
   }
 }
+
 
 function enterStoryScreen() {
   cover.classList.add('opened');
@@ -114,13 +161,18 @@ const setupBox = document.createElement('div');
 setupBox.className = 'modal-box setup-modal-box';
 setupBox.innerHTML =
   '<div class="modal-header" style="justify-content:center;position:relative;margin-bottom:2px;">' +
-    '<h3 style="font-size:20px;color:var(--th-accent);">Khởi tạo kỷ niệm ♥</h3>' +
-    '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">✕</button>' +
+    '<h3 style="font-size:20px;color:var(--th-accent);" id="setupModalTitle">Khởi tạo kỷ niệm ♥</h3>' +
+    '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">X</button>' +
   '</div>' +
-  '<p class="setup-subtitle">Dành riêng cho hai người. Đường link và mật khẩu sẽ được khóa bảo mật ngay sau khi tạo.</p>' +
+  '<p class="setup-subtitle" id="setupModalSub">Chọn mục đích không gian lưu trữ của bạn:</p>' +
+  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;" id="purposePicker">' +
+    '<button type="button" class="purpose-opt active" data-val="love" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--th-accent);background:var(--th-soft);color:var(--th-accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">♥ Tình yêu</button>' +
+    '<button type="button" class="purpose-opt" data-val="friends" style="padding:8px 4px;border-radius:10px;border:1px solid var(--th-border);background:var(--th-card);color:var(--th-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">✦ Bạn bè</button>' +
+    '<button type="button" class="purpose-opt" data-val="family" style="padding:8px 4px;border-radius:10px;border:1px solid var(--th-border);background:var(--th-card);color:var(--th-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">⌂ Gia đình</button>' +
+  '</div>' +
   '<form id="setupCoupleForm">' +
-    '<div class="form-group"><label>Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>' +
-    '<div class="form-group"><label>Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
+    '<div class="form-group"><label id="setupLabel1">Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>' +
+    '<div class="form-group"><label id="setupLabel2">Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
     '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>' +
     '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>' +
   '</form>' +
@@ -129,8 +181,38 @@ setupBox.innerHTML =
 setupBackdrop.appendChild(setupBox);
 document.body.appendChild(setupBackdrop);
 
+document.querySelectorAll('#purposePicker .purpose-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const val = btn.dataset.val;
+    currentRoomConfig.purpose = val;
+    document.querySelectorAll('#purposePicker .purpose-opt').forEach(b => {
+      const active = b.dataset.val === val;
+      b.style.border = active ? '1.5px solid var(--th-accent)' : '1px solid var(--th-border)';
+      b.style.background = active ? 'var(--th-soft)' : 'var(--th-card)';
+      b.style.color = active ? 'var(--th-accent)' : 'var(--th-text)';
+    });
+    const l1 = document.getElementById('setupLabel1'), i1 = document.getElementById('setupName1');
+    const l2 = document.getElementById('setupLabel2'), i2 = document.getElementById('setupName2');
+    const title = document.getElementById('setupModalTitle');
+    if (val === 'friends') {
+      title.textContent = 'Khởi tạo góc Bạn bè ✦';
+      l1.textContent = 'Tên nhóm / Hội bạn'; i1.placeholder = 'Ví dụ: Hội Bạn Thân 12A1';
+      l2.textContent = 'Niên khóa / Kỷ niệm'; i2.placeholder = 'Ví dụ: Thanh Xuân 2026';
+    } else if (val === 'family') {
+      title.textContent = 'Khởi tạo nhật ký Gia đình ⌂';
+      l1.textContent = 'Tên Gia đình / Bố Mẹ'; i1.placeholder = 'Ví dụ: Gia Đình Nhỏ';
+      l2.textContent = 'Tên Bé / Tổ ấm'; i2.placeholder = 'Ví dụ: Bé Bắp & Cả Nhà';
+    } else {
+      title.textContent = 'Khởi tạo kỷ niệm ♥';
+      l1.textContent = 'Tên của bạn'; i1.placeholder = 'Ví dụ: Minh Anh';
+      l2.textContent = 'Tên người ấy'; i2.placeholder = 'Ví dụ: Hoàng Nam';
+    }
+  });
+});
 
 document.getElementById('closeSetupBtn').addEventListener('click', () => setupBackdrop.classList.remove('open'));
+
+
 setupBackdrop.addEventListener('click', (e) => { if (e.target === setupBackdrop) setupBackdrop.classList.remove('open'); });
 
 document.getElementById('setupCoupleForm').addEventListener('submit', async (e) => {
