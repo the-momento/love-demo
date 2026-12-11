@@ -1921,3 +1921,101 @@ body.has-custom-bg .love-counter-box {
     display: none !important;
   }
 }
+/* ===== 18. TRANG BÌA HARMONY: 2 VÒNG TRÒN ĐỒNG TÂM + HỌA TIẾT GÓC + CHỮ SẮC NÉT ===== */
+.cover {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Họa tiết nét mảnh bo góc trên phải & góc dưới trái giống Hình 2 */
+.cover::before,
+.cover::after {
+  content: "" !important;
+  position: absolute !important;
+  width: 290px !important;
+  height: 290px !important;
+  border: 1px solid var(--th-accent) !important;
+  opacity: 0.16 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+/* Họa tiết góc trên bên phải */
+.cover::before {
+  top: -125px !important;
+  right: -95px !important;
+  border-radius: 0 0 0 210px !important;
+  transform: rotate(-8deg) !important;
+}
+
+/* Họa tiết góc dưới bên trái */
+.cover::after {
+  bottom: -125px !important;
+  left: -95px !important;
+  border-radius: 0 210px 0 0 !important;
+  transform: rotate(-8deg) !important;
+}
+
+/* 2 vòng tròn đồng tâm mảnh nhẹ ở giữa trang bìa */
+.cover-rings {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(560px, 88vw) !important;
+  height: min(560px, 88vw) !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--th-accent) !important;
+  opacity: 0.18 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+/* Vòng tròn đồng tâm thứ 2 lớn hơn bao bên ngoài */
+.cover-rings::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: -78px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--th-accent) !important;
+  opacity: 0.72 !important;
+}
+
+/* Đưa khối chữ lên trên họa tiết và tăng độ tương phản sắc nét như Hình 1 */
+.cover-inner {
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+.cover-eyebrow {
+  color: var(--th-muted) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.18em !important;
+}
+
+.cover-title {
+  color: var(--th-text) !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.45) !important;
+}
+
+.cover-title em {
+  color: var(--th-accent) !important;
+  font-weight: 600 !important;
+}
+
+.cover-note {
+  color: var(--th-text) !important;
+  opacity: 0.78 !important;
+}
+
+@media (max-width: 600px) {
+  .cover::before,
+  .cover::after {
+    width: 190px !important;
+    height: 190px !important;
+  }
+  .cover-rings::after {
+    inset: -46px !important;
+  }
+}
