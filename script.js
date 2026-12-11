@@ -499,34 +499,91 @@ if (roomRef) {
       actions.appendChild(delBtn);
       card.appendChild(actions);
 
-      if (Array.isArray(item.media) && item.media.length > 0) {
-        const gridWrap = document.createElement('div');
-        gridWrap.style.position = 'relative';
-        const grid = document.createElement('div');
-        grid.className = 'memory-media-grid' + (item.media.length > 1 ? ' multi' : '');
-        item.media.forEach((m, idx) => {
-          if (m.type === 'video') {
-            const video = document.createElement('video');
-            video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
-            grid.appendChild(video);
-          } else {
-            const img = document.createElement('img');
-            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
-            img.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
-            grid.appendChild(img);
-          }
-        });
-        gridWrap.appendChild(grid);
-        if (item.media.length > 1) {
-          const badge = document.createElement('div');
-          badge.className = 'media-count-badge';
-          badge.textContent = '1/' + item.media.length + ' · Bấm xem lướt';
-          badge.style.pointerEvents = 'auto'; badge.style.cursor = 'pointer';
-          badge.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
-          gridWrap.appendChild(badge);
+             if (Array.isArray(item.media) && item.media.length > 0) {
+            if (item.media.length === 1) {
+                const gridWrap = document.createElement('div');
+                gridWrap.style.position = 'relative';
+                const grid = document.createElement('div');
+                grid.className = 'memory-media-grid';
+                const m = item.media[0];
+                if (m.type === 'video') {
+                    const video = document.createElement('video');
+                    video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+                    grid.appendChild(video);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
+                    img.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
+                    grid.appendChild(img);
+                }
+                gridWrap.appendChild(grid);
+                card.appendChild(gridWrap);
+            } else {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'story-carousel-wrapper';
+
+                const prevBtn = document.createElement('button');
+                prevBtn.type = 'button';
+                prevBtn.className = 'story-nav-btn prev';
+                prevBtn.innerHTML = '&#8249;';
+
+                const nextBtn = document.createElement('button');
+                nextBtn.type = 'button';
+                nextBtn.className = 'story-nav-btn next';
+                nextBtn.innerHTML = '&#8250;';
+
+                const track = document.createElement('div');
+                track.className = 'story-track';
+
+                item.media.forEach((m, idx) => {
+                    const storyCard = document.createElement('div');
+                    storyCard.className = 'story-card';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'story-badge';
+                    badge.textContent = `${idx + 1}/${item.media.length}`;
+                    storyCard.appendChild(badge);
+
+                    if (m.type === 'video' || /\.(mp4|webm|mov)$/i.test(m.url)) {
+                        const video = document.createElement('video');
+                        video.src = m.url;
+                        video.muted = true;
+                        video.playsInline = true;
+                        video.preload = 'metadata';
+                        storyCard.appendChild(video);
+                    } else {
+                        const img = document.createElement('img');
+                        img.src = m.url;
+                        img.alt = item.title || 'Kỷ niệm';
+                        img.loading = 'lazy';
+                        storyCard.appendChild(img);
+                    }
+
+                    const cap = document.createElement('div');
+                    cap.className = 'story-caption';
+                    cap.textContent = m.caption || 'Bấm xem chi tiết';
+                    storyCard.appendChild(cap);
+
+                    storyCard.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
+                    track.appendChild(storyCard);
+                });
+
+                prevBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    track.scrollBy({ left: -320, behavior: 'smooth' });
+                });
+                nextBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    track.scrollBy({ left: 320, behavior: 'smooth' });
+                });
+
+                wrapper.appendChild(prevBtn);
+                wrapper.appendChild(track);
+                wrapper.appendChild(nextBtn);
+                card.appendChild(wrapper);
+            }
         }
-        card.appendChild(gridWrap);
-      }
+
 
       if (item.title) {
         const caption = document.createElement('p');
