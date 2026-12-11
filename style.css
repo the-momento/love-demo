@@ -2019,3 +2019,18 @@ body.has-custom-bg .love-counter-box {
     inset: -46px !important;
   }
 }
+/* ===== 19. ẨN NÚT (+) KHI Ở TRANG BÌA, CHỈ HIỆN KHI VÀO TRANG CHÍNH ===== */
+/* Ẩn nút (+) mặc định lúc trang bìa đang mở */
+body:not(.opened):not(.is-opened) .admin-fab,
+body.cover-active .admin-fab,
+.cover:not(.hidden):not(.is-hidden) ~ .admin-fab {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: scale(0.8) translateY(10px) !important;
+}
+
+/* Hiện mượt mà khi người dùng bấm mở vào trang chính */
+.admin-fab {
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s ease !important;
+}
