@@ -1778,27 +1778,27 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   if (note) note.textContent = 'Không gian lưu trữ kỷ niệm trực tuyến tinh tế dành cho tình yêu, tình bạn, gia đình và hành trình khôn lớn của bé.';
   if (footerTag) footerTag.textContent = 'TÌNH YÊU · BẠN BÈ · GIA ĐÌNH · NHẬT KÝ BÉ';
 
-  let userRequestedModal = false;
+  function getSetupBackdrop() {
+    const closeBtn = document.getElementById('closeSetupBtn');
+    return closeBtn ? closeBtn.closest('.modal-backdrop') : null;
+  }
 
-  function findSetupOverlay() {
-    const candidates = document.querySelectorAll('div');
-    for (const el of candidates) {
-      if (el.id === 'cover' || el.closest('#cover')) continue;
-      const st = window.getComputedStyle(el);
-      if (st.position === 'fixed' && el.textContent.includes('Khởi tạo kỷ niệm')) {
-        return el;
-      }
+  function setSetupVisible(visible) {
+    const bd = getSetupBackdrop();
+    if (!bd) return;
+    if (visible) {
+      bd.classList.add('open');
+      bd.style.display = 'flex';
+    } else {
+      bd.classList.remove('open');
+      bd.style.display = 'none';
     }
-    return null;
   }
 
-  function toggleSetupOverlay(show) {
-    const overlay = findSetupOverlay();
-    if (!overlay) return;
-    overlay.style.setProperty('display', show ? 'flex' : 'none', 'important');
-  }
+  /* 1. Ẩn hộp thoại lúc mới mở trang chủ để hiện Trang bìa Vintage Classic */
+  setSetupVisible(false);
 
-  /* 1. Bấm nút "Bắt đầu tạo trang kỷ niệm" thì mở bảng */
+  /* 2. Bấm nút "Bắt đầu tạo trang kỷ niệm" trên bìa thì mở hộp thoại */
   if (openBtn) {
     const labelSpan = openBtn.querySelector('span');
     if (labelSpan) labelSpan.textContent = 'Bắt đầu tạo trang kỷ niệm';
@@ -1806,36 +1806,24 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     openBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      userRequestedModal = true;
-      toggleSetupOverlay(true);
+      setSetupVisible(true);
     }, true);
   }
 
-  /* 2. Bấm nút X hoặc bấm ra vùng nền tối bên ngoài để tắt bảng */
-  document.addEventListener('click', (e) => {
-    const overlay = findSetupOverlay();
-    if (!overlay || overlay.style.display === 'none') return;
-
-    const btn = e.target.closest('button, span, div');
-    const isCloseX = btn && btn.textContent.trim().toUpperCase() === 'X' && overlay.contains(btn);
-    const isBackdrop = (e.target === overlay);
-
-    if (isCloseX || isBackdrop) {
+  /* 3. Bấm nút X (#closeSetupBtn) hoặc bấm ra vùng nền tối bên ngoài để đóng */
+  const closeSetupBtn = document.getElementById('closeSetupBtn');
+  if (closeSetupBtn) {
+    closeSetupBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      userRequestedModal = false;
-      toggleSetupOverlay(false);
-    }
-  }, true);
+      setSetupVisible(false);
+    }, true);
+  }
 
-  /* 3. Tự động ẩn hộp thoại khi mới tải trang chủ */
-  const hideInterval = setInterval(() => {
-    if (userRequestedModal) return;
-    const overlay = findSetupOverlay();
-    if (overlay) {
-      toggleSetupOverlay(false);
-      clearInterval(hideInterval);
-    }
-  }, 80);
-  setTimeout(() => clearInterval(hideInterval), 4000);
+  const bd = getSetupBackdrop();
+  if (bd) {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) setSetupVisible(false);
+    });
+  }
 })();
