@@ -1536,3 +1536,42 @@ body.has-custom-bg .love-counter-box {
   .admin-fab { left: 14px; }
   .theme-toggle-btn { right: 14px; }
 }
+/* ===== 13. ANIMATION CHUYỂN TAB MƯỢT & CÂN ĐỐI NÚT TAB ẢNH NỀN ===== */
+.modal-tab {
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+.tab-content {
+  animation: tabSmoothIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tabSmoothIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Sửa lỗi nút "Gỡ nền" chiếm hết chỗ làm ép chữ nút "Lưu ảnh nền" */
+#tab-bg .submit-btn {
+  width: auto !important;
+  white-space: nowrap;
+  padding: 11px 16px;
+}
+
+#bgSubmitBtn {
+  flex: 2 !important;
+}
+
+#bgRemoveBtn {
+  flex: 1 !important;
+  background: #a84a4a !important;
+}
+
+#bgRemoveBtn:hover {
+  background: #8f3b3b !important;
+}
