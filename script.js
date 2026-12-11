@@ -272,8 +272,10 @@ function tickLoveCounter() {
   updateFlipCard('fc-hours', hStr); updateFlipCard('fc-mins', miStr); updateFlipCard('fc-secs', sStr);
 
   const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const totalEl = document.getElementById('loveTotalDays');
-  if (totalEl) totalEl.textContent = 'Tổng cộng: ' + totalDays.toLocaleString('vi-VN') + ' ngày bên nhau';
+const totalEl = document.getElementById('loveTotalDays');
+const startDateLabel = start.getDate() + '/' + (start.getMonth() + 1) + '/' + start.getFullYear();
+if (totalEl) totalEl.textContent = 'Tổng cộng ' + totalDays.toLocaleString('vi-VN') + ' ngày kể từ ' + startDateLabel;
+
   const miniText = document.getElementById('miniClockText');
   if (miniText) miniText.textContent = yStr + ' năm · ' + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
 }
