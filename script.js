@@ -1827,3 +1827,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   }
 })();
+/* === HIỆN MƯỢT TRANG BÌA SAU KHI TẢI XONG DỮ LIỆU PHÒNG === */
+(function revealRoomCover() {
+  if (!document.body.classList.contains('loading-room')) return;
+  const show = () => document.body.classList.add('room-ready');
+  if (typeof roomRef !== 'undefined' && roomRef) {
+    roomRef.get().then(show).catch(show);
+  }
+  setTimeout(show, 800);
+})();
