@@ -1764,3 +1764,28 @@ body.has-custom-bg .love-counter-box {
   opacity: 1;
   transform: translateY(0);
 }
+/* ===== 16. TINH CHỈNH FONT PLAYFAIR DISPLAY & VÒNG TRÒN TRANG BÌA TINH TẾ ===== */
+.cover-title,
+.memories-title {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+}
+
+.cover-title em,
+.memories-title em {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-style: italic !important;
+  font-weight: 500 !important;
+  color: var(--th-accent) !important;
+}
+
+/* Làm các đường tròn trang trí trên trang bìa mảnh và mờ nhẹ nhàng hơn */
+.cover-rings span,
+.cover-circle,
+.cover::before,
+.cover::after {
+  border-width: 1px !important;
+  opacity: 0.28 !important;
+}
