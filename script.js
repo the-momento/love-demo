@@ -883,7 +883,8 @@ if (roomRef) {
 }
 
   
-  async function (file) {
+ async function uploadMediaToCloudinary(file) {
+
     const formData = new FormData();
     const fileToUpload = await compressImageFile(file);
     formData.append('file', fileToUpload);
