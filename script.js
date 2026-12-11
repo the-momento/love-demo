@@ -1125,6 +1125,15 @@ if (roomRef) {
     setTimeout(() => backdrop.classList.remove('open'), 800);
   } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
 });
+function syncFriendPostUI() {
+  const isFriendGuest = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
+  const postPin = document.getElementById('postPinInput');
+  if (!postPin) return;
+  const group = postPin.closest('.form-group');
+  if (group) group.style.display = isFriendGuest ? 'none' : '';
+  postPin.required = !isFriendGuest;
+}
+new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, attributeFilter: ['class'] });
 
 
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
