@@ -1836,67 +1836,76 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === QUẢN LÝ MẬT KHẨU THÔNG MINH, LƯU BÚT DẤU TÍCH & NHỚ ĐĂNG NHẬP TRANG BÌA === */
-(function initUnifiedPinSystem() {
+/* === TÁCH BẠCH 2 LỚP MẬT KHẨU: MỞ TRANG BÌA (ĐỘC LẬP) & THÊM/SỬA/XÓA === */
+(function initTwoLayerPinSystem() {
   const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-  const LOCAL_PIN_KEY = 'momento_persist_pin_' + roomId;
-  const SESSION_PIN_KEY = 'momento_session_pin_' + roomId;
+  if (roomId === 'default') return;
+
+  // Khóa lưu trữ RIÊNG BIỆT cho 2 lớp (không dùng chung)
+  const COVER_PERSIST_KEY = 'momento_cover_persist_' + roomId; // Nhớ mở trang bìa qua nhiều lần tải lại
+  const COVER_SESSION_KEY = 'momento_cover_session_' + roomId; // Chỉ mở trang bìa trong phiên hiện tại
+  const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;   // Chỉ nhớ mật khẩu Thêm/Sửa/Xóa khi tích ở form bên trong
+
   const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
 
-  /* 1. Thêm tùy chọn "Nhớ đăng nhập" ngay trên trang bìa */
-  const coverInner = document.querySelector('#cover .cover-inner');
-  if (coverInner && !document.getElementById('coverRememberBox')) {
-    const remBox = document.createElement('label');
-    remBox.id = 'coverRememberBox';
-    remBox.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;color:var(--th-muted);cursor:pointer;user-select:none;';
-    const isPersist = Boolean(localStorage.getItem(LOCAL_PIN_KEY));
-    remBox.innerHTML = '<input type="checkbox" id="coverRememberChk"' + (isPersist ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập cho lần sau';
+  /* --- LỚP 1: MẬT KHẨU MỞ TRANG BÌA (ĐỘC LẬP HOÀN TOÀN) --- */
+  function setupCoverGate() {
+    const coverEl = document.getElementById('cover');
+    const coverInner = document.querySelector('#cover .cover-inner');
     const openBtn = document.getElementById('openButton');
-    if (openBtn && openBtn.parentNode === coverInner) {
-      openBtn.insertAdjacentElement('afterend', remBox);
-    } else {
-      coverInner.appendChild(remBox);
+    if (!coverEl || !coverInner || !openBtn || document.getElementById('coverPinGate')) return;
+
+    // Nếu đã tích "Nhớ đăng nhập" ở trang bìa trước đó -> tự mở bìa luôn
+    if (localStorage.getItem(COVER_PERSIST_KEY) === 'true' || sessionStorage.getItem(COVER_SESSION_KEY) === 'true') {
+      coverEl.style.display = 'none';
+      return;
     }
-    remBox.querySelector('#coverRememberChk').addEventListener('change', function () {
-      if (!this.checked) localStorage.removeItem(LOCAL_PIN_KEY);
-    });
-  }
 
-  function getActiveSavedPin() {
-    return localStorage.getItem(LOCAL_PIN_KEY) || sessionStorage.getItem(SESSION_PIN_KEY) || '';
-  }
+    const gateBox = document.createElement('div');
+    gateBox.id = 'coverPinGate';
+    gateBox.style.cssText = 'margin:14px auto 0;max-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;';
+    gateBox.innerHTML =
+      '<input type="password" id="coverPinInput" placeholder="Nhập mật khẩu để mở..." style="width:100%;padding:9px 12px;border:1px solid var(--th-border);border-radius:999px;text-align:center;font:inherit;font-size:13px;background:var(--th-card-top);color:var(--th-text);" />' +
+      '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--th-muted);cursor:pointer;user-select:none;">' +
+        '<input type="checkbox" id="coverRememberChk" style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập trang bìa' +
+      '</label>' +
+      '<div id="coverPinErr" style="font-size:12px;color:#c93b3b;min-height:16px;"></div>';
 
-  function saveVerifiedPin(pin) {
-    if (!pin) return;
-    sessionStorage.setItem(SESSION_PIN_KEY, pin);
-    const coverChk = document.getElementById('coverRememberChk');
-    if (coverChk && coverChk.checked) {
-      localStorage.setItem(LOCAL_PIN_KEY, pin);
-    } else {
-      localStorage.removeItem(LOCAL_PIN_KEY);
-    }
-  }
+    openBtn.parentNode.insertBefore(gateBox, openBtn);
 
-  function clearInvalidPin() {
-    localStorage.removeItem(LOCAL_PIN_KEY);
-    sessionStorage.removeItem(SESSION_PIN_KEY);
-    pinIds.forEach(id => {
-      const inp = document.getElementById(id);
-      if (inp) {
-        inp.value = '';
-        const form = inp.closest('form');
-        if (form) {
-          form.querySelectorAll('.pin-group, .remember-group').forEach(el => {
-            el.style.setProperty('display', 'block', 'important');
-          });
-        }
+    openBtn.addEventListener('click', function (e) {
+      const realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin)
+        ? String(currentRoomConfig.adminPin).trim()
+        : '';
+      // Nếu phòng không cài mật khẩu thì mở bình thường
+      if (!realPin) return;
+
+      const entered = (document.getElementById('coverPinInput').value || '').trim();
+      const errEl = document.getElementById('coverPinErr');
+
+      if (entered !== realPin) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
+        document.getElementById('coverPinInput').value = '';
+        document.getElementById('coverPinInput').focus();
+        return;
       }
-    });
+
+      // Đúng mật khẩu trang bìa -> CHỈ lưu trạng thái mở bìa, KHÔNG lưu sang lớp Thêm/Sửa/Xóa
+      errEl.textContent = '';
+      sessionStorage.setItem(COVER_SESSION_KEY, 'true');
+      if (document.getElementById('coverRememberChk').checked) {
+        localStorage.setItem(COVER_PERSIST_KEY, 'true');
+      } else {
+        localStorage.removeItem(COVER_PERSIST_KEY);
+      }
+    }, true);
   }
 
-  /* 2. Đồng bộ UI các ô nhập mật khẩu & chuyển lưu bút thành dấu tích gọn */
-  function syncAllPinFields() {
-    const saved = getActiveSavedPin();
+  /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
+  function syncActionPinFields() {
+    const savedActionPin = sessionStorage.getItem(ACTION_SESSION_KEY) || '';
     const guestOpen = Boolean(window.allowGuestPost || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
 
     pinIds.forEach(id => {
@@ -1908,11 +1917,13 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const pinGroup = inp.closest('.pin-group');
       const remGroup = form.querySelector('.remember-group');
 
-      if (saved) {
-        inp.value = saved;
+      if (savedActionPin) {
+        // Chỉ tự điền & ẩn nếu người dùng ĐÃ TÍCH nhớ ở form Thêm/Sửa/Xóa
+        inp.value = savedActionPin;
         if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
         if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
       } else {
+        // Mặc định luôn hiện ô nhập mật khẩu & ô tích nhớ (trừ khi bạn bè đăng lưu bút mở)
         if (id === 'postPinInput' && guestOpen) {
           if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
         } else {
@@ -1922,7 +1933,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       }
     });
 
-    /* Gọn hóa khung mở lưu bút bạn bè thành 1 dấu tích duy nhất */
+    // Giữ dấu tích gọn cho quyền đăng lưu bút bạn bè
     const postForm = document.getElementById('tab-post');
     if (postForm && !document.getElementById('guestPostToggleWrap')) {
       const oldBox = Array.from(postForm.querySelectorAll('div')).find(d => d.textContent.includes('Lưu bút mở') || d.textContent.includes('Khóa lại'));
@@ -1940,16 +1951,19 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
   }
 
-  /* 3. Chỉ lưu mật khẩu khi xác thực thành công; nếu báo sai thì mở lại ô nhập ngay */
-  let pendingPinCandidate = '';
+  let pendingActionPin = '';
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
     if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
     const inp = form.querySelector('input[type="password"]');
     const chk = form.querySelector('.remember-pin-chk');
-    if (inp && inp.value.trim() && (!chk || chk.checked)) {
-      pendingPinCandidate = inp.value.trim();
+    // Chỉ lưu tạm nếu người dùng CÓ TÍCH vào ô "Chỉ nhập mật khẩu 1 lần" trong form này
+    if (inp && inp.value.trim() && chk && chk.checked) {
+      pendingActionPin = inp.value.trim();
+    } else {
+      pendingActionPin = '';
+      sessionStorage.removeItem(ACTION_SESSION_KEY);
     }
   }, true);
 
@@ -1957,25 +1971,34 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const msgEl = document.getElementById('modalStatusMsg');
     if (!msgEl) return;
     const txt = msgEl.textContent.toLowerCase();
+
     if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
-      pendingPinCandidate = '';
-      clearInvalidPin();
-    } else if (pendingPinCandidate && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
-      saveVerifiedPin(pendingPinCandidate);
-      pendingPinCandidate = '';
-      syncAllPinFields();
+      // Nhập sai -> xóa ngay và mở lại ô mật khẩu để nhập lại
+      pendingActionPin = '';
+      sessionStorage.removeItem(ACTION_SESSION_KEY);
+      pinIds.forEach(id => {
+        const inp = document.getElementById(id);
+        if (inp) inp.value = '';
+      });
+      syncActionPinFields();
+    } else if (pendingActionPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
+      // Nhập đúng & có tích nhớ -> lưu riêng cho các thao tác Thêm/Sửa/Xóa
+      sessionStorage.setItem(ACTION_SESSION_KEY, pendingActionPin);
+      pendingActionPin = '';
+      syncActionPinFields();
     }
   });
 
   setTimeout(() => {
+    setupCoverGate();
     const msgEl = document.getElementById('modalStatusMsg');
     if (msgEl) statusObserver.observe(msgEl, { childList: true, characterData: true, subtree: true });
-    syncAllPinFields();
-  }, 500);
+    syncActionPinFields();
+  }, 450);
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.admin-fab, .modal-tab')) {
-      setTimeout(syncAllPinFields, 50);
+      setTimeout(syncActionPinFields, 50);
     }
   }, true);
 })();
