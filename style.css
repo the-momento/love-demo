@@ -1921,13 +1921,17 @@ body.has-custom-bg .love-counter-box {
     display: none !important;
   }
 }
-/* ===== 18. TRANG BÌA HARMONY: 2 VÒNG TRÒN ĐỒNG TÂM + HỌA TIẾT GÓC + CHỮ SẮC NÉT ===== */
+/* ===== 18. TRANG BÌA HARMONY: PHỦ KÍN MÀN HÌNH + 2 VÒNG TRÒN + HỌA TIẾT GÓC ===== */
 .cover {
-  position: relative !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  z-index: 1000 !important;
   overflow: hidden !important;
 }
 
-/* Họa tiết nét mảnh bo góc trên phải & góc dưới trái giống Hình 2 */
+/* Họa tiết nét mảnh bo góc trên phải & góc dưới trái */
 .cover::before,
 .cover::after {
   content: "" !important;
@@ -1940,7 +1944,6 @@ body.has-custom-bg .love-counter-box {
   z-index: 0 !important;
 }
 
-/* Họa tiết góc trên bên phải */
 .cover::before {
   top: -125px !important;
   right: -95px !important;
@@ -1948,7 +1951,6 @@ body.has-custom-bg .love-counter-box {
   transform: rotate(-8deg) !important;
 }
 
-/* Họa tiết góc dưới bên trái */
 .cover::after {
   bottom: -125px !important;
   left: -95px !important;
@@ -1971,7 +1973,6 @@ body.has-custom-bg .love-counter-box {
   z-index: 0 !important;
 }
 
-/* Vòng tròn đồng tâm thứ 2 lớn hơn bao bên ngoài */
 .cover-rings::after {
   content: "" !important;
   position: absolute !important;
@@ -1981,7 +1982,7 @@ body.has-custom-bg .love-counter-box {
   opacity: 0.72 !important;
 }
 
-/* Đưa khối chữ lên trên họa tiết và tăng độ tương phản sắc nét như Hình 1 */
+/* Đưa khối chữ lên trên họa tiết và giữ sắc nét */
 .cover-inner {
   position: relative !important;
   z-index: 2 !important;
@@ -2009,6 +2010,12 @@ body.has-custom-bg .love-counter-box {
   opacity: 0.78 !important;
 }
 
+/* ===== 19. TỰ ĐỘNG ẨN NÚT (+) KHI TRANG BÌA ĐANG MỞ, HIỆN KHI VÀO TRANG CHÍNH ===== */
+.admin-fab {
+  z-index: 900 !important; /* Nằm dưới lớp trang bìa (1000) nên khi ở bìa sẽ tự ẩn sạch */
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
 @media (max-width: 600px) {
   .cover::before,
   .cover::after {
@@ -2018,19 +2025,4 @@ body.has-custom-bg .love-counter-box {
   .cover-rings::after {
     inset: -46px !important;
   }
-}
-/* ===== 19. ẨN NÚT (+) KHI Ở TRANG BÌA, CHỈ HIỆN KHI VÀO TRANG CHÍNH ===== */
-/* Ẩn nút (+) mặc định lúc trang bìa đang mở */
-body:not(.opened):not(.is-opened) .admin-fab,
-body.cover-active .admin-fab,
-.cover:not(.hidden):not(.is-hidden) ~ .admin-fab {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transform: scale(0.8) translateY(10px) !important;
-}
-
-/* Hiện mượt mà khi người dùng bấm mở vào trang chính */
-.admin-fab {
-  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s ease !important;
 }
