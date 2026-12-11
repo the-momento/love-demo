@@ -785,15 +785,53 @@ if (roomRef) {
     backdrop.classList.remove('open');
   });
 
+    const modalBoxEl = backdrop.querySelector('.modal-box');
+
+  function activateTabSmooth(targetTabName, animateHeight = true) {
+    const targetForm = document.getElementById('tab-' + targetTabName);
+    if (!targetForm) return;
+
+    let startHeight = 0;
+    if (animateHeight && modalBoxEl) {
+      startHeight = modalBoxEl.offsetHeight;
+      modalBoxEl.style.height = startHeight + 'px';
+    }
+
+    backdrop.querySelectorAll('.tab-content').forEach((c) => {
+      c.style.display = 'none';
+      c.classList.remove('tab-active');
+    });
+
+    targetForm.style.display = 'block';
+
+    if (animateHeight && modalBoxEl) {
+      modalBoxEl.style.height = 'auto';
+      const endHeight = modalBoxEl.offsetHeight;
+      modalBoxEl.style.height = startHeight + 'px';
+      void modalBoxEl.offsetHeight;
+      modalBoxEl.style.height = endHeight + 'px';
+      setTimeout(() => { modalBoxEl.style.height = 'auto'; }, 460);
+    }
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        targetForm.classList.add('tab-active');
+      });
+    });
+  }
+
+  document.getElementById('tab-post').classList.add('tab-active');
+
   backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
+      if (tab.classList.contains('active')) return;
       backdrop.querySelectorAll('.modal-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       statusMsg.textContent = '';
-      backdrop.querySelectorAll('.tab-content').forEach((c) => (c.style.display = 'none'));
-      document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+      activateTabSmooth(tab.dataset.tab, true);
     });
   });
+
 
   async function uploadToCloudinary(file) {
     const formData = new FormData();
