@@ -768,8 +768,23 @@ if (roomRef) {
     backdrop.classList.add('open');
   });
 
-  document.getElementById('closeModalBtn').addEventListener('click', () => backdrop.classList.remove('open'));
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+    let isMouseDownOnBackdrop = false;
+  backdrop.addEventListener('mousedown', (e) => {
+    isMouseDownOnBackdrop = (e.target === backdrop);
+  });
+  backdrop.addEventListener('mouseup', (e) => {
+    if (isMouseDownOnBackdrop && e.target === backdrop) {
+      applyCustomBackground(currentBgImageUrl, currentBgOpacity);
+      backdrop.classList.remove('open');
+    }
+    isMouseDownOnBackdrop = false;
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', () => {
+    applyCustomBackground(currentBgImageUrl, currentBgOpacity);
+    backdrop.classList.remove('open');
+  });
+
   backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       backdrop.querySelectorAll('.modal-tab').forEach((t) => t.classList.remove('active'));
