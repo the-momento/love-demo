@@ -1616,18 +1616,30 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   animateParticles();
 })();
-/* === GIAI ĐOẠN 4: THANH CHUYỂN ĐỔI SKIN GIAO DIỆN === */
+/* === GIAI ĐOẠN 4 & 5: BỘ SƯU TẬP 10 GIAO DIỆN ĐỘC QUYỀN === */
 (function initSkinSwitcher() {
   const timelineEl = document.querySelector('.timeline');
   if (!timelineEl || document.getElementById('skinSwitcherBar')) return;
 
+  const skins = [
+    { id: 'minimal', label: '✦ Tạp chí' },
+    { id: 'vibrant', label: '☀ Thanh xuân' },
+    { id: 'polaroid', label: '❏ Polaroid' },
+    { id: 'cinema', label: '🎬 Điện ảnh' },
+    { id: 'pastel', label: '🌸 Kẹo ngọt' },
+    { id: 'newspaper', label: '📰 Nhật báo' },
+    { id: 'sunset', label: '🌅 Hoàng hôn' },
+    { id: 'botanical', label: '🌿 Vườn xanh' },
+    { id: 'royal', label: '👑 Hoàng gia' },
+    { id: 'grid', label: '⊞ Lưới ảnh' }
+  ];
+
   const bar = document.createElement('div');
   bar.id = 'skinSwitcherBar';
   bar.className = 'skin-switcher-bar';
-  bar.innerHTML =
-    '<button type="button" class="skin-pill-btn active" data-skin="minimal">✦ Tạp chí</button>' +
-    '<button type="button" class="skin-pill-btn" data-skin="vibrant">☀ Thanh xuân</button>' +
-    '<button type="button" class="skin-pill-btn" data-skin="polaroid">❏ Ảnh Polaroid</button>';
+  bar.innerHTML = skins.map(s =>
+    '<button type="button" class="skin-pill-btn" data-skin="' + s.id + '">' + s.label + '</button>'
+  ).join('');
 
   timelineEl.parentNode.insertBefore(bar, timelineEl);
 
@@ -1644,6 +1656,10 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       const chosen = btn.dataset.skin;
+      if (chosen !== 'minimal' && window.allowAllSkins === false) {
+        alert('✨ Giao diện "' + btn.textContent.trim() + '" thuộc gói Nâng cấp Đa giao diện. Liên hệ Admin để mở khóa ngay nhé!');
+        return;
+      }
       syncSkinButtons(chosen);
       if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
         currentRoomConfig.skin = chosen;
@@ -1658,5 +1674,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   });
 
-  setTimeout(() => syncSkinButtons(document.body.getAttribute('data-skin')), 600);
+  if (typeof roomRef !== 'undefined' && roomRef) {
+    roomRef.onSnapshot(doc => {
+      if (!doc.exists) return;
+      const d = doc.data();
+      window.allowAllSkins = d.allowAllSkins !== false;
+      syncSkinButtons(d.skin || 'minimal');
+    });
+  } else {
+    setTimeout(() => syncSkinButtons(document.body.getAttribute('data-skin')), 600);
+  }
 })();
