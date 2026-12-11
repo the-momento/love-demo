@@ -1473,3 +1473,17 @@ body.story-open {
     display: none; /* Điện thoại vuốt trực tiếp bằng tay cho thoáng */
   }
 }
+#custom-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.25;
+  pointer-events: none;
+  transition: opacity 0.12s ease, background-image 0.3s ease;
+}
+body.has-custom-bg {
+  background-color: rgba(252, 248, 245, 0.72) !important;
+}
