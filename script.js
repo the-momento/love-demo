@@ -1,0 +1,1031 @@
+// === 1. CẤU HÌNH FIREBASE & CLOUDINARY ===
+const firebaseConfig = {
+  apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
+  authDomain: "kyniem-21bd1.firebaseapp.com",
+  projectId: "kyniem-21bd1",
+  storageBucket: "kyniem-21bd1.firebasestorage.app",
+  messagingSenderId: "716715878267",
+  appId: "1:716715878267:web:a827038cd2f29082eb7fde",
+  measurementId: "G-NJED74H3QG"
+};
+
+const CLOUDINARY_CLOUD_NAME = "r4j878km";
+const CLOUDINARY_UPLOAD_PRESET = "kyniem";
+let activeAdminPin = "";
+const DELETE_WORKER_URL = "https://xoa-anh-kyniem.the-momento.workers.dev";
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// === XÁC ĐỊNH MÃ LINK RIÊNG (?id=...) ===
+const urlParams = new URLSearchParams(window.location.search);
+let currentRoomId = (urlParams.get('id') || '').trim();
+const roomRef = currentRoomId ? db.collection('rooms').doc(currentRoomId) : null;
+const memoriesCol = roomRef ? roomRef.collection('memories') : null;
+
+function createRoomSlug(n1, n2) {
+  const clean = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const rand = Math.random().toString(36).substring(2, 6);
+  return (clean(n1) + '-' + clean(n2) + '-' + rand).replace(/^-+/, '');
+}
+
+// === 2. TRANG BÌA & NHẠC NỀN ===
+const cover = document.getElementById('cover');
+const openButton = document.getElementById('openButton');
+const memories = document.getElementById('memories');
+const bgMusic = document.getElementById('bgMusic');
+const musicButton = document.getElementById('musicButton');
+
+let currentMusicUrl = 'audio/music.mp3';
+let isMusicPlaying = false;
+
+function setMusicIcon(isPlaying) {
+  musicButton.textContent = isPlaying ? '🔊' : '🔇';
+  musicButton.setAttribute('aria-label', isPlaying ? 'Tắt nhạc' : 'Bật nhạc');
+}
+
+function playBackgroundMusic() {
+  if (!bgMusic.src) bgMusic.src = currentMusicUrl;
+  bgMusic.play().then(() => {
+    isMusicPlaying = true;
+    setMusicIcon(true);
+  }).catch(() => {
+    isMusicPlaying = false;
+    setMusicIcon(false);
+  });
+}
+
+function toggleMusic() {
+  if (isMusicPlaying) {
+    bgMusic.pause();
+    isMusicPlaying = false;
+    setMusicIcon(false);
+  } else {
+    playBackgroundMusic();
+  }
+}
+
+function applyCoupleNames(name1, name2) {
+  const topbarNamesEl = document.querySelector('.topbar-names');
+  if (topbarNamesEl && name1 && name2) {
+    topbarNamesEl.innerHTML = '';
+    topbarNamesEl.appendChild(document.createTextNode(name1 + ' '));
+    const heart = document.createElement('span');
+    heart.textContent = '♥';
+    topbarNamesEl.appendChild(heart);
+    topbarNamesEl.appendChild(document.createTextNode(' ' + name2));
+  }
+}
+
+function enterStoryScreen() {
+  cover.classList.add('opened');
+  document.body.classList.add('story-open');
+  memories.classList.add('visible');
+  memories.setAttribute('aria-hidden', 'false');
+  playBackgroundMusic();
+  setTimeout(() => { cover.style.display = 'none'; }, 950);
+}
+
+// === POPUP KHỞI TẠO TRANG KỶ NIỆM LÃNG MẠN ===
+const setupBackdrop = document.createElement('div');
+setupBackdrop.className = 'modal-backdrop';
+
+const setupBox = document.createElement('div');
+setupBox.className = 'modal-box setup-modal-box';
+setupBox.innerHTML =
+  '<div class="modal-header" style="justify-content:center;position:relative;margin-bottom:2px;">' +
+    '<h3 style="font-size:20px;color:var(--th-accent);">Khởi tạo kỷ niệm ♥</h3>' +
+    '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">✕</button>' +
+  '</div>' +
+  '<p class="setup-subtitle">Dành riêng cho hai người. Đường link và mật khẩu sẽ được khóa bảo mật ngay sau khi tạo.</p>' +
+  '<form id="setupCoupleForm">' +
+    '<div class="form-group"><label>Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>' +
+    '<div class="form-group"><label>Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
+    '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>' +
+    '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>' +
+  '</form>' +
+  '<div class="status-msg" id="setupStatusMsg"></div>';
+
+setupBackdrop.appendChild(setupBox);
+document.body.appendChild(setupBackdrop);
+
+
+document.getElementById('closeSetupBtn').addEventListener('click', () => setupBackdrop.classList.remove('open'));
+setupBackdrop.addEventListener('click', (e) => { if (e.target === setupBackdrop) setupBackdrop.classList.remove('open'); });
+
+document.getElementById('setupCoupleForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const clean1 = document.getElementById('setupName1').value.trim();
+  const clean2 = document.getElementById('setupName2').value.trim();
+  const cleanPin = document.getElementById('setupPinInput').value.trim();
+  const btn = document.getElementById('setupSubmitBtn');
+  const msg = document.getElementById('setupStatusMsg');
+
+  if (!clean1 || !clean2 || !cleanPin) return;
+  const newId = createRoomSlug(clean1, clean2);
+
+  btn.disabled = true;
+  msg.textContent = '⏳ Đang tạo link kỷ niệm riêng...';
+
+  try {
+    await db.collection('rooms').doc(newId).set({
+      name1: clean1,
+      name2: clean2,
+      adminPin: cleanPin,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
+    window.location.href = newUrl;
+  } catch (err) {
+    msg.textContent = '❌ Lỗi tạo trang: ' + err.message;
+    btn.disabled = false;
+  }
+});
+
+openButton.addEventListener('click', () => {
+  if (currentRoomId) {
+    enterStoryScreen();
+    return;
+  }
+  setupBackdrop.classList.add('open');
+});
+    
+musicButton.addEventListener('click', toggleMusic);
+setMusicIcon(false);
+// === 3. ĐỒNG HỒ LẬT ĐẾM NGÀY YÊU & DÒNG THỜI GIAN ===
+let currentStartDateStr = '2026-09-02T00:00';
+const heroSection = document.querySelector('.hero');
+const timelineEl = document.getElementById('timeline');
+
+const counterBox = document.createElement('div');
+counterBox.className = 'love-counter-box';
+counterBox.innerHTML = [
+  '<div class="love-counter-title">♥ Chúng mình đã bên nhau ♥</div>',
+  '<div class="love-counter-grid">',
+    '<div class="counter-unit"><div class="flip-card" id="fc-years"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Năm</span></div>',
+    '<div class="counter-unit"><div class="flip-card" id="fc-months"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Tháng</span></div>',
+    '<div class="counter-unit"><div class="flip-card" id="fc-days"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Ngày</span></div>',
+    '<div class="counter-unit"><div class="flip-card" id="fc-hours"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Giờ</span></div>',
+    '<div class="counter-unit"><div class="flip-card" id="fc-mins"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Phút</span></div>',
+    '<div class="counter-unit"><div class="flip-card" id="fc-secs"><div class="top">00</div><div class="bottom">00</div><div class="flap-top">00</div><div class="flap-bottom">00</div></div><span class="counter-label">Giây</span></div>',
+  '</div>',
+  '<div class="love-total-days" id="loveTotalDays">Tổng cộng: 0 ngày</div>'
+].join('');
+heroSection.insertAdjacentElement('afterend', counterBox);
+
+if (currentRoomId) {
+  const shareBar = document.createElement('div');
+  shareBar.className = 'share-bar-box';
+  shareBar.innerHTML = [
+    '<span class="share-link-text" id="shareLinkDisplay"></span>',
+    '<div class="share-actions">',
+      '<button type="button" class="share-action-btn" id="quickCopyBtn">Copy link</button>',
+      '<button type="button" class="share-action-btn" id="downloadQrBtn">Tải QR</button>',
+    '</div>'
+  ].join('');
+  counterBox.insertAdjacentElement('afterend', shareBar);
+
+  const currentFullUrl = window.location.href;
+  document.getElementById('shareLinkDisplay').textContent = currentFullUrl;
+
+  const quickCopyBtn = document.getElementById('quickCopyBtn');
+  quickCopyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(currentFullUrl).then(() => {
+      quickCopyBtn.textContent = '✓ Đã copy';
+      setTimeout(() => { quickCopyBtn.textContent = 'Copy link'; }, 2000);
+    });
+  });
+
+  const downloadQrBtn = document.getElementById('downloadQrBtn');
+  downloadQrBtn.addEventListener('click', async () => {
+    downloadQrBtn.disabled = true;
+    downloadQrBtn.textContent = 'Đang tạo...';
+    try {
+      const qrApi = 'https://' + ['api', 'qrserver', 'com'].join('.') + '/v1/create-qr-code/?size=600x600&margin=24&color=302b28&bgcolor=f7f1eb&data=' + encodeURIComponent(currentFullUrl);
+      const res = await fetch(qrApi);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = 'QR-ky-niem-' + currentRoomId + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      alert('Không thể tải mã QR lúc này, vui lòng thử lại!');
+    } finally {
+      downloadQrBtn.disabled = false;
+      downloadQrBtn.textContent = 'Tải QR';
+    }
+  });
+}
+
+
+const miniClock = document.createElement('div');
+miniClock.className = 'mini-sticky-clock';
+miniClock.innerHTML = '<span class="mini-label">♥ Bên nhau:</span><span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>';
+document.body.appendChild(miniClock);
+
+function updateFlipCard(id, newVal) {
+  const card = document.getElementById(id);
+  if (!card) return;
+  const top = card.querySelector('.top'), bottom = card.querySelector('.bottom');
+  const flapTop = card.querySelector('.flap-top'), flapBottom = card.querySelector('.flap-bottom');
+  const oldVal = top.textContent;
+  if (oldVal === newVal) return;
+
+  flapTop.textContent = oldVal;
+  flapBottom.textContent = newVal;
+  top.textContent = newVal;
+  card.classList.remove('is-flipping');
+  void card.offsetWidth;
+  card.classList.add('is-flipping');
+  setTimeout(() => { bottom.textContent = newVal; card.classList.remove('is-flipping'); }, 480);
+}
+
+function pad2(n) { return String(Math.max(0, n)).padStart(2, '0'); }
+
+function tickLoveCounter() {
+  const start = new Date(currentStartDateStr), now = new Date();
+  if (isNaN(start.getTime())) return;
+  let diffMs = Math.max(0, now - start);
+
+  let years = now.getFullYear() - start.getFullYear();
+  let months = now.getMonth() - start.getMonth();
+  let days = now.getDate() - start.getDate();
+  let hours = now.getHours() - start.getHours();
+  let mins = now.getMinutes() - start.getMinutes();
+  let secs = now.getSeconds() - start.getSeconds();
+
+  if (secs < 0) { secs += 60; mins--; }
+  if (mins < 0) { mins += 60; hours--; }
+  if (hours < 0) { hours += 24; days--; }
+  if (days < 0) { days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); months--; }
+  if (months < 0) { months += 12; years--; }
+  if (years < 0) { years = months = days = hours = mins = secs = 0; }
+
+  const yStr = pad2(years), moStr = pad2(months), dStr = pad2(days);
+  const hStr = pad2(hours), miStr = pad2(mins), sStr = pad2(secs);
+
+  updateFlipCard('fc-years', yStr); updateFlipCard('fc-months', moStr); updateFlipCard('fc-days', dStr);
+  updateFlipCard('fc-hours', hStr); updateFlipCard('fc-mins', miStr); updateFlipCard('fc-secs', sStr);
+
+  const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const totalEl = document.getElementById('loveTotalDays');
+  if (totalEl) totalEl.textContent = 'Tổng cộng: ' + totalDays.toLocaleString('vi-VN') + ' ngày bên nhau';
+  const miniText = document.getElementById('miniClockText');
+  if (miniText) miniText.textContent = yStr + ' năm · ' + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
+}
+
+setInterval(tickLoveCounter, 1000);
+tickLoveCounter();
+
+window.addEventListener('scroll', () => {
+  const rect = counterBox.getBoundingClientRect();
+  counterBox.classList.toggle('docked', rect.bottom < 70);
+  miniClock.classList.toggle('visible', rect.bottom < 70);
+});
+
+// === 4. LIGHTBOX LƯỚT NGANG & ĐỒNG BỘ DỮ LIỆU TỪNG LINK ===
+const cardObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('in-view'); });
+}, { threshold: 0.12 });
+
+const pinSessionKey = 'admin_unlocked_' + (currentRoomId || 'root');
+const pinValSessionKey = 'admin_pin_val_' + (currentRoomId || 'root');
+
+function checkAdminPin(inputPin) {
+  if (!activeAdminPin) return false;
+  return sessionStorage.getItem(pinSessionKey) === 'true' || inputPin === activeAdminPin;
+}
+
+function formatMilestoneDate(dateStr) {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-');
+  if (parts.length === 3) return parts[2] + ' . ' + parts[1] + ' . ' + parts[0];
+  return dateStr;
+}
+
+// Tạo Lightbox xem lướt ngang
+const lbBackdrop = document.createElement('div');
+lbBackdrop.className = 'lb-backdrop';
+lbBackdrop.innerHTML =
+  '<div class="lb-header"><span id="lbCounter">1 / 1</span><button type="button" class="lb-close" id="lbCloseBtn">✕</button></div>' +
+  '<button type="button" class="lb-nav-btn lb-prev" id="lbPrevBtn">‹</button>' +
+  '<div class="lb-track" id="lbTrack"></div>' +
+  '<button type="button" class="lb-nav-btn lb-next" id="lbNextBtn">›</button>' +
+  '<div style="height:18px;"></div>';
+document.body.appendChild(lbBackdrop);
+
+const lbTrack = document.getElementById('lbTrack');
+const lbCounter = document.getElementById('lbCounter');
+
+function updateActiveSlideState(activeIndex) {
+  const slides = lbTrack.querySelectorAll('.lb-slide');
+  slides.forEach((s, i) => {
+    s.classList.toggle('active-slide', i === activeIndex);
+  });
+  if (slides.length > 0) {
+    lbCounter.textContent = (activeIndex + 1) + ' / ' + slides.length;
+  }
+}
+
+function openMediaLightbox(mediaList, mainTitle, startIndex) {
+  lbTrack.innerHTML = '';
+  mediaList.forEach((m, idx) => {
+    const slide = document.createElement('div');
+    slide.className = 'lb-slide' + (idx === startIndex ? ' active-slide' : '');
+    if (m.type === 'video') {
+      const v = document.createElement('video');
+      v.src = m.url; v.controls = true; v.playsInline = true;
+      slide.appendChild(v);
+    } else {
+      const img = document.createElement('img');
+      img.src = m.url;
+      slide.appendChild(img);
+    }
+    if (mainTitle || m.note) {
+      const cap = document.createElement('div');
+      cap.className = 'lb-caption-box';
+      if (mainTitle) {
+        const t = document.createElement('div');
+        t.className = 'lb-main-title'; t.textContent = mainTitle;
+        cap.appendChild(t);
+      }
+      if (m.note) {
+        const n = document.createElement('div');
+        n.className = 'lb-item-note'; n.textContent = m.note;
+        cap.appendChild(n);
+      }
+      slide.appendChild(cap);
+    }
+    lbTrack.appendChild(slide);
+  });
+
+  lbBackdrop.classList.add('open');
+  lbCounter.textContent = (startIndex + 1) + ' / ' + mediaList.length;
+
+  setTimeout(() => {
+    const slideWidth = lbTrack.clientWidth || window.innerWidth;
+    lbTrack.style.scrollBehavior = 'auto';
+    lbTrack.scrollLeft = startIndex * slideWidth;
+    updateActiveSlideState(startIndex);
+    lbBackdrop.classList.add('visible');
+    setTimeout(() => { lbTrack.style.scrollBehavior = 'smooth'; }, 50);
+  }, 20);
+}
+
+function closeMediaLightbox() {
+  lbBackdrop.classList.remove('visible');
+  lbTrack.querySelectorAll('video').forEach((v) => v.pause());
+  setTimeout(() => lbBackdrop.classList.remove('open'), 320);
+}
+
+lbTrack.addEventListener('scroll', () => {
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  const idx = Math.round(lbTrack.scrollLeft / Math.max(1, slideWidth));
+  updateActiveSlideState(idx);
+});
+
+document.getElementById('lbCloseBtn').addEventListener('click', closeMediaLightbox);
+lbBackdrop.addEventListener('click', (e) => { if (e.target === lbBackdrop) closeMediaLightbox(); });
+document.getElementById('lbPrevBtn').addEventListener('click', () => {
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  lbTrack.scrollBy({ left: -slideWidth, behavior: 'smooth' });
+});
+document.getElementById('lbNextBtn').addEventListener('click', () => {
+  const slideWidth = lbTrack.clientWidth || window.innerWidth;
+  lbTrack.scrollBy({ left: slideWidth, behavior: 'smooth' });
+});
+
+
+
+if (roomRef) {
+  roomRef.onSnapshot((doc) => {
+    if (!doc.exists) {
+      alert('Đường link kỷ niệm này không tồn tại! Đang quay về trang gốc.');
+      window.location.href = window.location.origin + window.location.pathname;
+      return;
+    }
+    const data = doc.data();
+    if (data.adminPin) activeAdminPin = data.adminPin;
+    if (data.name1 && data.name2) applyCoupleNames(data.name1, data.name2);
+    if (data.startDate) { currentStartDateStr = data.startDate; tickLoveCounter(); }
+    if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
+      currentMusicUrl = data.musicUrl;
+      const wasPlaying = isMusicPlaying;
+      bgMusic.src = currentMusicUrl;
+      if (wasPlaying) playBackgroundMusic();
+    }
+  });
+
+  let sortDirection = 'asc'; // 'asc': Cũ nhất -> Mới nhất | 'desc': Mới nhất -> Cũ nhất
+  let cachedDocs = new Array();
+
+  const sortBar = document.createElement('div');
+  sortBar.className = 'timeline-sort-bar';
+  sortBar.innerHTML = '<button type="button" class="sort-toggle-btn" id="toggleSortBtn">⇅ Sắp xếp: Cũ nhất → Mới nhất</button>';
+  timelineEl.insertAdjacentElement('beforebegin', sortBar);
+
+  function renderSortedTimeline() {
+    timelineEl.innerHTML = '';
+    if (cachedDocs.length === 0) {
+      timelineEl.innerHTML = '<div class="empty-state">Chưa có kỷ niệm nào. Bấm nút <strong>+</strong> ở góc trái dưới để thêm khoảnh khắc đầu tiên nhé!</div>';
+      return;
+    }
+
+    const sorted = cachedDocs.slice().sort((a, b) => {
+      const dA = a.data.milestoneDate || '9999-12-31';
+      const dB = b.data.milestoneDate || '9999-12-31';
+      if (dA !== dB) {
+        return sortDirection === 'asc' ? dA.localeCompare(dB) : dB.localeCompare(dA);
+      }
+      const tA = a.data.createdAt ? a.data.createdAt.toMillis() : 0;
+      const tB = b.data.createdAt ? b.data.createdAt.toMillis() : 0;
+      return sortDirection === 'asc' ? tA - tB : tB - tA;
+    });
+
+    sorted.forEach(({ id, data: item }) => {
+      const card = document.createElement('article');
+      card.className = 'memory-card';
+
+      if (item.milestoneDate) {
+        const dateTag = document.createElement('div');
+        dateTag.className = 'memory-date-tag';
+        dateTag.textContent = formatMilestoneDate(item.milestoneDate);
+        card.appendChild(dateTag);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'card-action-group';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button'; editBtn.className = 'card-action-btn edit'; editBtn.title = 'Sửa mốc kỷ niệm này'; editBtn.textContent = '✎';
+      editBtn.addEventListener('click', () => {
+        if (window.openEditMilestoneModal) window.openEditMilestoneModal(id, item);
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'card-action-btn del'; delBtn.title = 'Xóa bài này'; delBtn.textContent = '✕';
+      delBtn.addEventListener('click', async () => {
+        let pin = sessionStorage.getItem(pinValSessionKey);
+        if (!pin) {
+          pin = prompt('Nhập mật khẩu quản trị để xóa vĩnh viễn:');
+          if (pin === null) return;
+          if (!activeAdminPin || pin !== activeAdminPin) { alert('Sai mật khẩu!'); return; }
+          sessionStorage.setItem(pinSessionKey, 'true');
+          sessionStorage.setItem(pinValSessionKey, pin);
+        } else if (!confirm('Bạn chắc chắn muốn xóa vĩnh viễn bài kỷ niệm này?')) return;
+
+        delBtn.disabled = true; delBtn.textContent = '⏳';
+        try {
+          if (Array.isArray(item.media) && item.media.some(m => m.publicId)) {
+            const res = await fetch(DELETE_WORKER_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ pin: pin, items: item.media, roomId: currentRoomId })
+            });
+            if (!res.ok) throw new Error('Không thể xóa file trên Cloudinary');
+          }
+          await memoriesCol.doc(id).delete();
+        } catch (err) {
+          alert('Lỗi khi xóa: ' + err.message);
+          delBtn.disabled = false; delBtn.textContent = '✕';
+        }
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      card.appendChild(actions);
+
+      if (Array.isArray(item.media) && item.media.length > 0) {
+        const gridWrap = document.createElement('div');
+        gridWrap.style.position = 'relative';
+        const grid = document.createElement('div');
+        grid.className = 'memory-media-grid' + (item.media.length > 1 ? ' multi' : '');
+        item.media.forEach((m, idx) => {
+          if (m.type === 'video') {
+            const video = document.createElement('video');
+            video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+            grid.appendChild(video);
+          } else {
+            const img = document.createElement('img');
+            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
+            img.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
+            grid.appendChild(img);
+          }
+        });
+        gridWrap.appendChild(grid);
+        if (item.media.length > 1) {
+          const badge = document.createElement('div');
+          badge.className = 'media-count-badge';
+          badge.textContent = '1/' + item.media.length + ' · Bấm xem lướt';
+          badge.style.pointerEvents = 'auto'; badge.style.cursor = 'pointer';
+          badge.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
+          gridWrap.appendChild(badge);
+        }
+        card.appendChild(gridWrap);
+      }
+
+      if (item.title) {
+        const caption = document.createElement('p');
+        caption.className = 'memory-caption'; caption.textContent = item.title;
+        card.appendChild(caption);
+      }
+      timelineEl.appendChild(card);
+      cardObserver.observe(card);
+    });
+  }
+
+  document.getElementById('toggleSortBtn').addEventListener('click', function () {
+    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    this.textContent = sortDirection === 'asc' ? '⇅ Sắp xếp: Cũ nhất → Mới nhất' : '⇅ Sắp xếp: Mới nhất → Cũ nhất';
+    renderSortedTimeline();
+  });
+
+  memoriesCol.onSnapshot((snapshot) => {
+    cachedDocs = new Array();
+    snapshot.forEach((doc) => { cachedDocs.push({ id: doc.id, data: doc.data() }); });
+    renderSortedTimeline();
+  });
+}
+
+ // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SỬA MỐC ===
+(function initAdminModal() {
+  if (!roomRef) return;
+  const MAX_IMAGE_MB = 10;
+  const MAX_VIDEO_AUDIO_MB = 100;
+
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.className = 'admin-fab'; fab.title = 'Thêm kỷ niệm / Cài đặt'; fab.textContent = '+';
+  document.body.appendChild(fab);
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-header"><h3>Quản lý kỷ niệm</h3><button type="button" class="modal-close" id="closeModalBtn">✕</button></div>' +
+      '<div class="modal-tabs">' +
+        '<button type="button" class="modal-tab active" data-tab="post">+ Thêm bài</button>' +
+        '<button type="button" class="modal-tab" data-tab="music">♫ Đổi nhạc</button>' +
+        '<button type="button" class="modal-tab" data-tab="date">⏱ Mốc ngày</button>' +
+      '</div>' +
+      '<form id="tab-post" class="tab-content">' +
+        '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="postMilestoneDateInput" required /></div>' +
+        '<div class="form-group"><label>Chọn ảnh (≤10MB/ảnh) hoặc video (≤100MB)</label><input type="file" id="mediaFilesInput" accept="image/*,video/*" multiple required /></div>' +
+        '<div id="postMediaNotesBox"></div>' +
+        '<div class="form-group"><label>Tiêu đề chính của mốc kỷ niệm</label><textarea id="postTitleInput" placeholder="Viết dòng cảm xúc chung cho mốc này..."></textarea></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="postPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="postSubmitBtn">Đăng kỷ niệm</button>' +
+      '</form>' +
+      '<form id="tab-music" class="tab-content" style="display:none;">' +
+        '<div class="form-group"><label>Chọn file nhạc mới (≤100MB)</label><input type="file" id="musicFileInput" accept="audio/*" required /></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="musicPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="musicSubmitBtn">Tải nhạc lên & Áp dụng</button>' +
+      '</form>' +
+      '<form id="tab-date" class="tab-content" style="display:none;">' +
+        '<div class="form-group"><label>Chọn ngày & giờ bắt đầu đếm</label><input type="datetime-local" id="globalDateInput" required /></div>' +
+        '<div class="form-group pin-group"><label>Mật khẩu quản trị</label><input type="password" id="datePinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
+        '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>' +
+      '</form>' +
+      '<div class="status-msg" id="modalStatusMsg"></div>' +
+    '</div>';
+  document.body.appendChild(backdrop);
+
+  const statusMsg = document.getElementById('modalStatusMsg');
+  const notesBox = document.getElementById('postMediaNotesBox');
+
+  function syncPinUI() {
+    const unlocked = sessionStorage.getItem(pinSessionKey) === 'true';
+    backdrop.querySelectorAll('.pin-group, .remember-group').forEach((el) => { el.style.display = unlocked ? 'none' : 'block'; });
+  }
+
+  function handlePinSuccess(formEl) {
+    const chk = formEl.querySelector('.remember-pin-chk');
+    if (chk && chk.checked) {
+      sessionStorage.setItem(pinSessionKey, 'true');
+      sessionStorage.setItem(pinValSessionKey, activeAdminPin);
+      syncPinUI();
+    }
+  }
+
+  document.getElementById('mediaFilesInput').addEventListener('change', function () {
+    statusMsg.textContent = '';
+    notesBox.innerHTML = '';
+    for (let i = 0; i < this.files.length; i++) {
+      const file = this.files[i];
+      const sizeMB = file.size / (1024 * 1024);
+      const isVideo = file.type.startsWith('video/');
+      if (!isVideo && sizeMB > MAX_IMAGE_MB) { statusMsg.textContent = '⚠️ Ảnh "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 10MB/ảnh)!'; this.value = ''; notesBox.innerHTML = ''; return; }
+      if (isVideo && sizeMB > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ Video "' + file.name + '" nặng ' + sizeMB.toFixed(1) + 'MB (vượt quá 100MB)!'; this.value = ''; notesBox.innerHTML = ''; return; }
+
+      const row = document.createElement('div');
+      row.className = 'form-group';
+      row.innerHTML = '<label>Chi tiết riêng cho file ' + (i + 1) + ' (' + file.name + ')</label><input type="text" class="media-item-note-input" placeholder="Ghi chú khi lướt xem file này..." />';
+      notesBox.appendChild(row);
+    }
+  });
+
+  document.getElementById('musicFileInput').addEventListener('change', function () {
+    statusMsg.textContent = '';
+    const file = this.files[0];
+    if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!'; this.value = ''; }
+  });
+  fab.addEventListener('click', () => {
+    statusMsg.textContent = '';
+    syncPinUI();
+    document.getElementById('postMilestoneDateInput').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('globalDateInput').value = currentStartDateStr;
+    backdrop.classList.add('open');
+  });
+
+  document.getElementById('closeModalBtn').addEventListener('click', () => backdrop.classList.remove('open'));
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+  backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      backdrop.querySelectorAll('.modal-tab').forEach((t) => t.classList.remove('active'));
+      tab.classList.add('active');
+      statusMsg.textContent = '';
+      backdrop.querySelectorAll('.tab-content').forEach((c) => (c.style.display = 'none'));
+      document.getElementById('tab-' + tab.dataset.tab).style.display = 'block';
+    });
+  });
+
+  async function uploadToCloudinary(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    const cloudHost = ['api', 'cloudinary', 'com'].join('.');
+    const res = await fetch('https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload', { method: 'POST', body: formData });
+    if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
+    const data = await res.json();
+    let finalUrl = data.secure_url;
+    if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
+    return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
+  }
+
+  document.getElementById('tab-post').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!checkAdminPin(document.getElementById('postPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const files = document.getElementById('mediaFilesInput').files;
+    const milestoneDate = document.getElementById('postMilestoneDateInput').value;
+    const title = document.getElementById('postTitleInput').value.trim();
+    const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
+    const btn = document.getElementById('postSubmitBtn');
+    if (!files.length) return;
+    try {
+      btn.disabled = true;
+      statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
+      const uploadedMedia = [];
+      for (let i = 0; i < files.length; i++) {
+        const up = await uploadToCloudinary(files[i]);
+        up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
+        uploadedMedia.push(up);
+      }
+      await memoriesCol.add({ milestoneDate: milestoneDate, media: uploadedMedia, title: title, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      handlePinSuccess(e.target);
+      e.target.reset();
+      notesBox.innerHTML = '';
+      statusMsg.textContent = '✅ Đã đăng kỷ niệm thành công!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('tab-music').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!checkAdminPin(document.getElementById('musicPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const file = document.getElementById('musicFileInput').files[0];
+    const btn = document.getElementById('musicSubmitBtn');
+    if (!file) return;
+    try {
+      btn.disabled = true;
+      statusMsg.textContent = '⏳ Đang tải bài nhạc mới lên...';
+      const uploaded = await uploadToCloudinary(file);
+      await roomRef.set({ musicUrl: uploaded.url }, { merge: true });
+      handlePinSuccess(e.target);
+      e.target.reset();
+      statusMsg.textContent = '✅ Đã đổi nhạc nền cho link này!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi tải nhạc: ' + err.message; } finally { btn.disabled = false; }
+  });
+
+  document.getElementById('tab-date').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!checkAdminPin(document.getElementById('datePinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const newDate = document.getElementById('globalDateInput').value;
+    const btn = document.getElementById('dateSubmitBtn');
+    if (!newDate) return;
+    try {
+      btn.disabled = true;
+      await roomRef.set({ startDate: newDate }, { merge: true });
+      handlePinSuccess(e.target);
+      statusMsg.textContent = '✅ Đã cập nhật mốc thời gian!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
+  });
+  const editBackdrop = document.createElement('div');
+  editBackdrop.className = 'modal-backdrop';
+  editBackdrop.innerHTML =
+    '<div class="modal-box">' +
+      '<div class="modal-header"><h3>Chỉnh sửa mốc kỷ niệm</h3><button type="button" class="modal-close" id="closeEditModalBtn">✕</button></div>' +
+      '<form id="editMilestoneForm">' +
+        '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="editMilestoneDate" required /></div>' +
+        '<div class="form-group"><label>Tiêu đề chính của mốc</label><textarea id="editMilestoneTitle"></textarea></div>' +
+        '<div class="form-group"><label>Danh sách ảnh/video hiện tại</label><div id="editExistingMediaList"></div></div>' +
+        '<div class="form-group"><label>Thêm ảnh/video mới vào mốc này (tùy chọn)</label><input type="file" id="editAddFilesInput" accept="image/*,video/*" multiple /></div>' +
+        '<div class="form-group pin-group" id="editPinGroup"><label>Mật khẩu quản trị</label><input type="password" id="editPinInput" placeholder="Nhập mật khẩu..." /></div>' +
+        '<button type="submit" class="submit-btn" id="editSaveBtn">Lưu thay đổi</button>' +
+      '</form>' +
+      '<div class="status-msg" id="editStatusMsg"></div>' +
+    '</div>';
+  document.body.appendChild(editBackdrop);
+
+  let editingDocId = null;
+  let editingMediaCopy = new Array();
+  let removedCloudItems = new Array();
+
+  document.getElementById('closeEditModalBtn').addEventListener('click', () => editBackdrop.classList.remove('open'));
+  editBackdrop.addEventListener('click', (e) => { if (e.target === editBackdrop) editBackdrop.classList.remove('open'); });
+
+  function renderEditMediaList() {
+    const listEl = document.getElementById('editExistingMediaList');
+    listEl.innerHTML = '';
+    if (editingMediaCopy.length === 0) {
+      listEl.innerHTML = '<div style="font-size:12px;color:var(--th-muted);">Chưa có file nào. Bạn có thể chọn thêm file mới ở bên dưới.</div>';
+      return;
+    }
+    editingMediaCopy.forEach((m, idx) => {
+      const row = document.createElement('div');
+      row.className = 'edit-media-item';
+      const thumb = document.createElement(m.type === 'video' ? 'video' : 'img');
+      thumb.className = 'edit-media-thumb';
+      thumb.src = m.url;
+      const noteInput = document.createElement('input');
+      noteInput.type = 'text';
+      noteInput.className = 'edit-media-note';
+      noteInput.placeholder = 'Chi tiết riêng cho file này...';
+      noteInput.value = m.note || '';
+      noteInput.addEventListener('input', () => { editingMediaCopy[idx].note = noteInput.value; });
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'remove-media-mini';
+      rmBtn.textContent = 'Xóa';
+      rmBtn.addEventListener('click', () => {
+        if (m.publicId) removedCloudItems.push(m);
+        editingMediaCopy.splice(idx, 1);
+        renderEditMediaList();
+      });
+      row.appendChild(thumb);
+      row.appendChild(noteInput);
+      row.appendChild(rmBtn);
+      listEl.appendChild(row);
+    });
+  }
+
+  window.openEditMilestoneModal = function (docId, item) {
+    editingDocId = docId;
+    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : new Array();
+    removedCloudItems = new Array();
+    document.getElementById('editMilestoneDate').value = item.milestoneDate || '';
+    document.getElementById('editMilestoneTitle').value = item.title || '';
+    document.getElementById('editAddFilesInput').value = '';
+    document.getElementById('editStatusMsg').textContent = '';
+    const unlocked = sessionStorage.getItem(pinSessionKey) === 'true';
+    document.getElementById('editPinGroup').style.display = unlocked ? 'none' : 'block';
+    renderEditMediaList();
+    editBackdrop.classList.add('open');
+  };
+
+  document.getElementById('editMilestoneForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById('editStatusMsg');
+    const pinVal = sessionStorage.getItem(pinValSessionKey) || document.getElementById('editPinInput').value;
+    if (!checkAdminPin(pinVal)) { statusEl.textContent = '❌ Sai mật khẩu rồi!'; return; }
+
+    const newFiles = document.getElementById('editAddFilesInput').files;
+    if (editingMediaCopy.length === 0 && newFiles.length === 0) {
+      statusEl.textContent = '⚠️ Mốc kỷ niệm cần ít nhất 1 ảnh hoặc video!';
+      return;
+    }
+
+    const saveBtn = document.getElementById('editSaveBtn');
+    try {
+      saveBtn.disabled = true;
+      sessionStorage.setItem(pinSessionKey, 'true');
+      sessionStorage.setItem(pinValSessionKey, activeAdminPin);
+
+      if (removedCloudItems.length > 0) {
+        statusEl.textContent = '⏳ Đang xóa bớt file cũ trên Cloudinary...';
+        await fetch(DELETE_WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: activeAdminPin, items: removedCloudItems, roomId: currentRoomId })
+        });
+      }
+
+      if (newFiles.length > 0) {
+        statusEl.textContent = '⏳ Đang tải thêm ' + newFiles.length + ' file mới...';
+        for (let i = 0; i < newFiles.length; i++) {
+          const up = await uploadToCloudinary(newFiles[i]);
+          up.note = '';
+          editingMediaCopy.push(up);
+        }
+      }
+
+      const cleanMedia = editingMediaCopy.map((m) => ({
+        url: m.url,
+        publicId: m.publicId || '',
+        type: m.type || 'image',
+        note: (m.note || '').trim()
+      }));
+
+      await memoriesCol.doc(editingDocId).update({
+        milestoneDate: document.getElementById('editMilestoneDate').value,
+        title: document.getElementById('editMilestoneTitle').value.trim(),
+        media: cleanMedia
+      });
+
+      statusEl.textContent = '✅ Đã lưu thay đổi thành công!';
+      setTimeout(() => editBackdrop.classList.remove('open'), 700);
+    } catch (err) {
+      statusEl.textContent = '❌ Lỗi cập nhật: ' + err.message;
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+})();
+
+
+// === 6. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
+(function initThemeSwitcher() {
+  const THEMES = [
+    { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b97867', vars: { '--th-bg': '#f7f1eb', '--th-surface': 'rgba(255,250,245,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4', '--th-text': '#302b28', '--th-muted': '#8d8178', '--th-accent': '#b97867', '--th-border': '#e6dcd3' } },
+    { id: 'blush-rose', name: 'Hồng phấn lãng mạn', swatch: '#c96b82', vars: { '--th-bg': '#fdf6f8', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#ffffff', '--th-card-bot': '#f9e8ed', '--th-text': '#422c33', '--th-muted': '#8a6872', '--th-accent': '#c96b82', '--th-border': 'rgba(201,107,130,0.22)' } },
+    { id: 'sage-garden', name: 'Xanh lá xô thơm', swatch: '#5f826b', vars: { '--th-bg': '#f4f7f4', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e6ede7', '--th-text': '#2c3830', '--th-muted': '#64756a', '--th-accent': '#5f826b', '--th-border': 'rgba(95,130,107,0.22)' } },
+    { id: 'lavender-mist', name: 'Tím oải hương dịu', swatch: '#7e6ca8', vars: { '--th-bg': '#f7f5fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#ede8f5', '--th-text': '#322b40', '--th-muted': '#6e6582', '--th-accent': '#7e6ca8', '--th-border': 'rgba(126,108,168,0.22)' } },
+    { id: 'ocean-breeze', name: 'Xanh biển tĩnh lặng', swatch: '#4f7c96', vars: { '--th-bg': '#f3f7fa', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#ffffff', '--th-card-bot': '#e3edf4', '--th-text': '#263640', '--th-muted': '#5e7380', '--th-accent': '#4f7c96', '--th-border': 'rgba(79,124,150,0.22)' } },
+    { id: 'honey-cream', name: 'Kem mật ong nắng', swatch: '#b8833e', vars: { '--th-bg': '#fbf8f1', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffef9', '--th-card-bot': '#f4ebd9', '--th-text': '#3d3324', '--th-muted': '#7d705c', '--th-accent': '#b8833e', '--th-border': 'rgba(184,131,62,0.24)' } },
+    { id: 'mocha-latte', name: 'Nâu cà phê sữa', swatch: '#8c6249', vars: { '--th-bg': '#f7f3ef', '--th-surface': 'rgba(255,255,255,0.85)', '--th-card-top': '#fcfaf8', '--th-card-bot': '#ebe1d8', '--th-text': '#362921', '--th-muted': '#736055', '--th-accent': '#8c6249', '--th-border': 'rgba(140,98,73,0.24)' } },
+    { id: 'sunset-peach', name: 'Cam đào hoàng hôn', swatch: '#cc7152', vars: { '--th-bg': '#fcf6f2', '--th-surface': 'rgba(255,255,255,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f7e6dc', '--th-text': '#402c25', '--th-muted': '#82675d', '--th-accent': '#cc7152', '--th-border': 'rgba(204,113,82,0.23)' } },
+    { id: 'nordic-slate', name: 'Xám xanh Bắc Âu', swatch: '#5c6e7e', vars: { '--th-bg': '#f4f6f8', '--th-surface': 'rgba(255,255,255,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#e5e9ee', '--th-text': '#293038', '--th-muted': '#616b75', '--th-accent': '#5c6e7e', '--th-border': 'rgba(92,110,126,0.22)' } },
+    { id: 'midnight-velvet', name: 'Đêm sao lãng mạn', swatch: '#2b2938', vars: { '--th-bg': '#191822', '--th-surface': 'rgba(36,34,48,0.88)', '--th-card-top': '#2a2838', '--th-card-bot': '#1f1d2b', '--th-text': '#f2eff7', '--th-muted': '#a39eb5', '--th-accent': '#e08a7b', '--th-border': 'rgba(224,138,123,0.25)' } }
+  ];
+
+  const widget = document.createElement('div');
+  widget.className = 'theme-widget';
+  widget.innerHTML = [
+    '<div class="theme-panel" id="themePanel">',
+      '<div class="theme-panel-header">Chọn bảng màu trang web</div>',
+      '<div class="theme-swatches" id="themeSwatches"></div>',
+      '<div class="theme-name-label" id="themeNameLabel">Đất nung ấm áp</div>',
+    '</div>',
+    '<button type="button" class="theme-toggle-btn" id="themeToggleBtn" title="Đổi màu giao diện">🎨</button>'
+  ].join('');
+  document.body.appendChild(widget);
+
+  const panel = document.getElementById('themePanel');
+  const toggleBtn = document.getElementById('themeToggleBtn');
+  const swatchesBox = document.getElementById('themeSwatches');
+  const nameLabel = document.getElementById('themeNameLabel');
+
+  function applyTheme(themeId) {
+    const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    Object.entries(theme.vars).forEach(([key, val]) => document.documentElement.style.setProperty(key, val));
+    nameLabel.textContent = theme.name;
+    localStorage.setItem('memories_theme_id', theme.id);
+    swatchesBox.querySelectorAll('.theme-swatch').forEach((btn) => btn.classList.toggle('active', btn.dataset.id === theme.id));
+  }
+
+  THEMES.forEach((t) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'theme-swatch'; btn.dataset.id = t.id;
+    btn.style.backgroundColor = t.swatch; btn.title = t.name;
+    btn.addEventListener('click', () => applyTheme(t.id));
+    swatchesBox.appendChild(btn);
+  });
+
+  toggleBtn.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); });
+  document.addEventListener('click', (e) => { if (!widget.contains(e.target)) panel.classList.remove('open'); });
+  applyTheme(localStorage.getItem('memories_theme_id') || 'warm-terracotta');
+})();
+// === 7. HIỆU ỨNG HẠT SÁNG & CÁNH HOA BAY LỮNG LỜ SIÊU NHẸ ===
+(function initAmbientParticles() {
+  const canvas = document.createElement('canvas');
+  canvas.id = 'ambientParticlesCanvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+
+  // Đặt nút bật/tắt (✦) gọn gàng ngay cạnh nút nhạc trên thanh topbar
+  let isEnabled = localStorage.getItem('memories_ambient_on') !== 'false';
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'ambient-toggle-btn' + (isEnabled ? '' : ' off');
+  toggleBtn.title = isEnabled ? 'Tắt hiệu ứng hạt bay' : 'Bật hiệu ứng hạt bay';
+  toggleBtn.textContent = '✦';
+
+  if (musicButton && musicButton.parentNode) {
+    const wrap = document.createElement('div');
+    wrap.className = 'topbar-controls';
+    musicButton.parentNode.insertBefore(wrap, musicButton);
+    wrap.appendChild(toggleBtn);
+    wrap.appendChild(musicButton);
+  }
+
+  if (!isEnabled) canvas.classList.add('hidden');
+
+  toggleBtn.addEventListener('click', () => {
+    isEnabled = !isEnabled;
+    localStorage.setItem('memories_ambient_on', isEnabled ? 'true' : 'false');
+    toggleBtn.classList.toggle('off', !isEnabled);
+    toggleBtn.title = isEnabled ? 'Tắt hiệu ứng hạt bay' : 'Bật hiệu ứng hạt bay';
+    canvas.classList.toggle('hidden', !isEnabled);
+  });
+
+  let width = 0, height = 0;
+  function resizeCanvas() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function getAccentHex() {
+    const val = getComputedStyle(document.documentElement).getPropertyValue('--th-accent').trim();
+    return val || '#b97867';
+  }
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return 'rgba(185, 120, 103, ' + alpha + ')';
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  // Tạo 22 hạt lơ lửng siêu nhẹ (đủ tinh tế, không rối mắt, mượt trên mọi điện thoại)
+  const COUNT = window.innerWidth < 600 ? 16 : 24;
+  const particles = [];
+  for (let i = 0; i < COUNT; i++) {
+    particles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 1.8 + Math.random() * 3.4,
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: 0.14 + Math.random() * 0.26,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 0.008 + Math.random() * 0.012,
+      isPetal: i % 3 === 0,
+      angle: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.012,
+      alpha: 0.22 + Math.random() * 0.34
+    });
+  }
+
+  function animateParticles() {
+    requestAnimationFrame(animateParticles);
+    if (!isEnabled) return;
+    ctx.clearRect(0, 0, width, height);
+    const accent = getAccentHex();
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.wobble += p.wobbleSpeed;
+      p.x += p.vx + Math.sin(p.wobble) * 0.25;
+      p.y += p.vy;
+      p.angle += p.spin;
+
+      if (p.y > height + 15) { p.y = -15; p.x = Math.random() * width; }
+      if (p.x > width + 15) p.x = -15;
+      if (p.x < -15) p.x = width + 15;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.fillStyle = hexToRgba(accent, p.alpha);
+
+      if (p.isPetal) {
+        // Cánh hoa oval mỏng nhẹ
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Đốm sáng bokeh mờ ấm
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 2.2);
+        grad.addColorStop(0, hexToRgba(accent, p.alpha * 1.1));
+        grad.addColorStop(1, hexToRgba(accent, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  animateParticles();
+})();

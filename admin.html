@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị tổng · Our Little Moments</title>
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f1eb; --card: #fffdfb; --soft: #f4ebe4;
+      --text: #302b28; --muted: #8d8178; --accent: #b97867; --border: #e6dcd3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; padding: 24px 16px 60px; }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 28px; }
+    header h1 { font-family: 'Playfair Display', serif; font-weight: 500; font-size: 28px; }
+    header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .login-box, .room-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: 0 6px 20px rgba(80, 60, 45, 0.04);
+    }
+    .login-box { max-width: 360px; margin: 40px auto; text-align: center; }
+    input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text); font: inherit; font-size: 14px; margin: 12px 0;
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 7px 13px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { background: var(--soft); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+    .btn-danger { color: #c93b3b; border-color: rgba(201, 59, 59, 0.25); }
+    .btn-danger:hover { background: #fdf0f0; }
+    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .toolbar input { margin: 0; flex: 1; background: var(--card); }
+    .count-tag { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+    .room-list { display: flex; flex-direction: column; gap: 14px; }
+    .room-card { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .room-info h3 { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 500; }
+    .room-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .status { text-align: center; color: var(--accent); font-size: 13px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Quản lý các trang kỷ niệm</h1>
+      <p>Danh sách toàn bộ đường link riêng đã khởi tạo</p>
+    </header>
+
+    <div id="loginView" class="login-box">
+      <div style="font-size:14px;font-weight:600;">Nhập mật khẩu Quản trị tổng</div>
+      <input type="password" id="masterPinInput" placeholder="Mật khẩu chủ..." />
+      <button type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;" id="loginBtn">Mở bảng quản lý</button>
+      <div class="status" id="loginStatus"></div>
+    </div>
+
+    <div id="adminView" style="display:none;">
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Tìm theo tên cặp đôi hoặc mã link..." />
+        <span class="count-tag" id="totalRoomsTag">0 trang</span>
+      </div>
+      <div class="room-list" id="roomList"></div>
+    </div>
+  </div>
+    <script>
+    (function() {
+      var gstaticHost = ['www', 'gstatic', 'com'].join('.');
+      var base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
+      var s1 = document.createElement('script');
+      s1.src = base + 'firebase-app-compat.js';
+      s1.onload = function() {
+        var s2 = document.createElement('script');
+        s2.src = base + 'firebase-firestore-compat.js';
+        s2.onload = initAdminPage;
+        document.body.appendChild(s2);
+      };
+      document.body.appendChild(s1);
+    })();
+
+    function initAdminPage() {
+      // === MẬT KHẨU CHỦ CỦA RIÊNG BẠN ===
+      const MASTER_ADMIN_PIN = "202688";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
+        authDomain: ["kyniem-21bd1", "firebaseapp", "com"].join("."),
+        projectId: "kyniem-21bd1",
+        storageBucket: "kyniem-21bd1.firebasestorage.app",
+        messagingSenderId: "716715878267",
+        appId: "1:716715878267:web:a827038cd2f29082eb7fde"
+      };
+      const workerHost = ['xoa-anh-kyniem', 'the-momento', 'workers', 'dev'].join('.');
+      const DELETE_WORKER_URL = "https://" + workerHost;
+
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+      let allRooms = [];
+
+      const loginView = document.getElementById('loginView');
+      const adminView = document.getElementById('adminView');
+
+      function unlockAdmin() {
+        loginView.style.display = 'none';
+        adminView.style.display = 'block';
+        loadAllRooms();
+      }
+
+      if (sessionStorage.getItem('master_unlocked') === 'true') unlockAdmin();
+
+      document.getElementById('loginBtn').addEventListener('click', () => {
+        const val = document.getElementById('masterPinInput').value.trim();
+        if (val === MASTER_ADMIN_PIN) {
+          sessionStorage.setItem('master_unlocked', 'true');
+          unlockAdmin();
+        } else {
+          document.getElementById('loginStatus').textContent = '❌ Sai mật khẩu quản trị tổng!';
+        }
+      });
+
+      function getBaseUrl() {
+        return window.location.origin + window.location.pathname.replace(/admin\.html$/i, 'index.html');
+      }
+
+      function renderRooms(filterText = '') {
+        const listEl = document.getElementById('roomList');
+        const kw = filterText.trim().toLowerCase();
+        const filtered = allRooms.filter(r =>
+          (r.name1 + ' ' + r.name2 + ' ' + r.id).toLowerCase().includes(kw)
+        );
+        document.getElementById('totalRoomsTag').textContent = filtered.length + ' trang';
+        listEl.innerHTML = '';
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px;">Chưa có trang kỷ niệm nào.</div>';
+          return;
+        }
+
+        filtered.forEach(room => {
+          const fullLink = getBaseUrl() + '?id=' + encodeURIComponent(room.id);
+          const createdStr = room.createdAt ? new Date(room.createdAt.toMillis()).toLocaleDateString('vi-VN') : 'Không rõ';
+          const card = document.createElement('div');
+          card.className = 'room-card';
+          card.innerHTML =
+            '<div class="room-info">' +
+              '<h3>' + (room.name1 || '?') + ' ♥ ' + (room.name2 || '?') + '</h3>' +
+              '<div class="room-meta">Mã: <strong>' + room.id + '</strong> · Ngày tạo: ' + createdStr + '<br>Mật khẩu khách: <strong>' + (room.adminPin || 'Trống') + '</strong></div>' +
+            '</div>' +
+            '<div class="room-actions">' +
+              '<a class="btn btn-primary" href="' + fullLink + '" target="_blank">Mở trang</a>' +
+              '<button type="button" class="btn copy-btn">Copy link</button>' +
+              '<button type="button" class="btn edit-btn">Đổi tên / Pass</button>' +
+              '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
+            '</div>';
+
+          card.querySelector('.copy-btn').addEventListener('click', function () {
+            navigator.clipboard.writeText(fullLink).then(() => {
+              this.textContent = '✓ Đã copy';
+              setTimeout(() => { this.textContent = 'Copy link'; }, 1800);
+            });
+          });
+
+          card.querySelector('.edit-btn').addEventListener('click', async () => {
+            const n1 = prompt('Tên người 1:', room.name1 || '');
+            if (n1 === null) return;
+            const n2 = prompt('Tên người 2:', room.name2 || '');
+            if (n2 === null) return;
+            const pin = prompt('Mật khẩu quản trị của link này:', room.adminPin || '');
+            if (pin === null) return;
+            await db.collection('rooms').doc(room.id).update({
+              name1: n1.trim(), name2: n2.trim(), adminPin: pin.trim()
+            });
+            alert('✅ Đã cập nhật thông tin!');
+          });
+
+          card.querySelector('.del-btn').addEventListener('click', async function () {
+            if (!confirm('Xóa vĩnh viễn trang của "' + room.name1 + ' & ' + room.name2 + '" cùng toàn bộ ảnh/video?')) return;
+            this.disabled = true; this.textContent = 'Đang xóa...';
+            try {
+              const memSnap = await db.collection('rooms').doc(room.id).collection('memories').get();
+              const cloudItems = [];
+              const batch = db.batch();
+              memSnap.forEach(doc => {
+                const d = doc.data();
+                if (Array.isArray(d.media)) d.media.forEach(m => { if (m.publicId) cloudItems.push(m); });
+                batch.delete(doc.ref);
+              });
+              if (cloudItems.length > 0 && room.adminPin) {
+                await fetch(DELETE_WORKER_URL, {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ pin: room.adminPin, items: cloudItems, roomId: room.id })
+                });
+              }
+              await batch.commit();
+              await db.collection('rooms').doc(room.id).delete();
+            } catch (err) {
+              alert('Lỗi khi xóa: ' + err.message);
+              this.disabled = false; this.textContent = 'Xóa hẳn';
+            }
+          });
+
+          listEl.appendChild(card);
+        });
+      }
+
+      function loadAllRooms() {
+        db.collection('rooms').orderBy('createdAt', 'desc').onSnapshot(snap => {
+          allRooms = [];
+          snap.forEach(doc => allRooms.push(Object.assign({ id: doc.id }, doc.data())));
+          renderRooms(document.getElementById('searchInput').value);
+        });
+      }
+
+      document.getElementById('searchInput').addEventListener('input', e => renderRooms(e.target.value));
+    }
+  </script>
+</body>
+</html>

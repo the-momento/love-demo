@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Little Moments, Bigger Love.</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Tải font chữ Google Fonts an toàn -->
+  <script>
+    (function() {
+      var fontHost = ['fonts', 'googleapis', 'com'].join('.');
+      var fontPath = '/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap';
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://' + fontHost + fontPath;
+      document.head.appendChild(link);
+    })();
+  </script>
+</head>
+<body>
+  <!-- Trang bìa khóa cuộn phong cách tối giản -->
+  <section class="cover" id="cover">
+    <div class="cover-rings" aria-hidden="true"></div>
+    <div class="cover-inner">
+      <p class="eyebrow">GÓC NHỎ KỶ NIỆM</p>
+      <h1 class="cover-title">Little Moments,<br><em>Bigger Love.</em></h1>
+      <p class="cover-note">Some moments are too precious to be left behind.</p>
+      <button type="button" class="open-btn" id="openButton">
+        <span>Mở xem kỷ niệm</span>
+        <span class="arrow-icon">↗</span>
+      </button>
+      <p class="cover-footer-tag">DÀNH RIÊNG CHO HAI ĐỨA MÌNH</p>
+    </div>
+  </section>
+
+  <!-- Thanh tiêu đề cố định -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-names">Huỳnh Văn Chương <span>♥</span> Võ Thị Hằng</div>
+    <button type="button" class="music-btn" id="musicButton" aria-label="Bật nhạc">🔇</button>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="memories" id="memories" aria-hidden="true">
+    <div id="top"></div>
+    <section class="hero">
+      <p class="hero-eyebrow">OUR LITTLE STORY</p>
+      <h2 class="memories-title">Vài <em>kỷ niệm</em> của hai đứa nhóc</h2>
+      <p class="hero-sub">A few photos, a few videos, and a thousand little things worth remembering.</p>
+      <p class="scroll-hint">Lướt xuống theo dòng thời gian</p>
+      <div class="scroll-arrow">↓</div>
+    </section>
+
+    <!-- Dòng thời gian trục dọc so le trái - phải -->
+    <section class="timeline" id="timeline"></section>
+
+    <footer class="ending">
+      Vẫn còn rất nhiều chương đẹp phía trước... ♥
+    </footer>
+  </main>
+
+  <audio id="bgMusic" loop preload="auto"></audio>
+
+  <!-- Tải thư viện Firebase và script.js an toàn -->
+  <script>
+    (function() {
+      var gstaticHost = ['www', 'gstatic', 'com'].join('.');
+      var base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
+      var s1 = document.createElement('script');
+      s1.src = base + 'firebase-app-compat.js';
+      s1.onload = function() {
+        var s2 = document.createElement('script');
+        s2.src = base + 'firebase-firestore-compat.js';
+        s2.onload = function() {
+          var s3 = document.createElement('script');
+          s3.src = 'script.js';
+          document.body.appendChild(s3);
+        };
+        document.body.appendChild(s2);
+      };
+      document.body.appendChild(s1);
+    })();
+  </script>
+</body>
+</html>
