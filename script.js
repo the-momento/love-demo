@@ -1836,43 +1836,112 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === ĐỒNG BỘ "CHỈ HỎI MẬT KHẨU 1 LẦN" CHO CẢ TAB THÊM ẢNH / KỶ NIỆM === */
-(function syncPostPinMemory() {
+/* === QUẢN LÝ MẬT KHẨU THÔNG MINH, LƯU BÚT DẤU TÍCH & NHỚ ĐĂNG NHẬP TRANG BÌA === */
+(function initUnifiedPinSystem() {
   const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-  const storageFlagKey = 'momento_pin_unlocked_' + roomId;
-  const storageValKey = 'momento_pin_saved_' + roomId;
-
+  const LOCAL_PIN_KEY = 'momento_persist_pin_' + roomId;
+  const SESSION_PIN_KEY = 'momento_session_pin_' + roomId;
   const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
 
-  function getSavedPin() {
-    if (sessionStorage.getItem(storageValKey)) return sessionStorage.getItem(storageValKey);
-    for (let i = 0; i < sessionStorage.length; i++) {
-      const k = sessionStorage.key(i);
-      const v = sessionStorage.getItem(k);
-      if (k && v && v !== 'true' && v !== 'false' && (k.toLowerCase().includes('pin') || k.includes(roomId))) {
-        return v;
-      }
+  /* 1. Thêm tùy chọn "Nhớ đăng nhập" ngay trên trang bìa */
+  const coverInner = document.querySelector('#cover .cover-inner');
+  if (coverInner && !document.getElementById('coverRememberBox')) {
+    const remBox = document.createElement('label');
+    remBox.id = 'coverRememberBox';
+    remBox.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;color:var(--th-muted);cursor:pointer;user-select:none;';
+    const isPersist = Boolean(localStorage.getItem(LOCAL_PIN_KEY));
+    remBox.innerHTML = '<input type="checkbox" id="coverRememberChk"' + (isPersist ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập cho lần sau';
+    const openBtn = document.getElementById('openButton');
+    if (openBtn && openBtn.parentNode === coverInner) {
+      openBtn.insertAdjacentElement('afterend', remBox);
+    } else {
+      coverInner.appendChild(remBox);
     }
-    return '';
+    remBox.querySelector('#coverRememberChk').addEventListener('change', function () {
+      if (!this.checked) localStorage.removeItem(LOCAL_PIN_KEY);
+    });
   }
 
-  function applySavedPinToAll() {
-    const saved = getSavedPin();
-    const isUnlocked = sessionStorage.getItem(storageFlagKey) === 'true' || Boolean(saved);
-    if (!isUnlocked || !saved) return;
+  function getActiveSavedPin() {
+    return localStorage.getItem(LOCAL_PIN_KEY) || sessionStorage.getItem(SESSION_PIN_KEY) || '';
+  }
+
+  function saveVerifiedPin(pin) {
+    if (!pin) return;
+    sessionStorage.setItem(SESSION_PIN_KEY, pin);
+    const coverChk = document.getElementById('coverRememberChk');
+    if (coverChk && coverChk.checked) {
+      localStorage.setItem(LOCAL_PIN_KEY, pin);
+    } else {
+      localStorage.removeItem(LOCAL_PIN_KEY);
+    }
+  }
+
+  function clearInvalidPin() {
+    localStorage.removeItem(LOCAL_PIN_KEY);
+    sessionStorage.removeItem(SESSION_PIN_KEY);
+    pinIds.forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.value = '';
+        const form = inp.closest('form');
+        if (form) {
+          form.querySelectorAll('.pin-group, .remember-group').forEach(el => {
+            el.style.setProperty('display', 'block', 'important');
+          });
+        }
+      }
+    });
+  }
+
+  /* 2. Đồng bộ UI các ô nhập mật khẩu & chuyển lưu bút thành dấu tích gọn */
+  function syncAllPinFields() {
+    const saved = getActiveSavedPin();
+    const guestOpen = Boolean(window.allowGuestPost || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
 
     pinIds.forEach(id => {
       const inp = document.getElementById(id);
       if (!inp) return;
-      if (!inp.value) inp.value = saved;
       const form = inp.closest('form');
-      if (form) {
-        form.querySelectorAll('.pin-group, .remember-group').forEach(el => {
-          el.style.display = 'none';
-        });
+      if (!form) return;
+
+      const pinGroup = inp.closest('.pin-group');
+      const remGroup = form.querySelector('.remember-group');
+
+      if (saved) {
+        inp.value = saved;
+        if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+        if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
+      } else {
+        if (id === 'postPinInput' && guestOpen) {
+          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+        } else {
+          if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
+        }
+        if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
       }
     });
+
+    /* Gọn hóa khung mở lưu bút bạn bè thành 1 dấu tích duy nhất */
+    const postForm = document.getElementById('tab-post');
+    if (postForm && !document.getElementById('guestPostToggleWrap')) {
+      const oldBox = Array.from(postForm.querySelectorAll('div')).find(d => d.textContent.includes('Lưu bút mở') || d.textContent.includes('Khóa lại'));
+      if (oldBox) {
+        const oldBtn = oldBox.querySelector('button');
+        const toggleWrap = document.createElement('label');
+        toggleWrap.id = 'guestPostToggleWrap';
+        toggleWrap.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;margin:8px 0;border:1px solid var(--th-border);border-radius:10px;font-size:13px;cursor:pointer;user-select:none;';
+        toggleWrap.innerHTML = '<input type="checkbox" id="guestPostChk"' + (guestOpen ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>Cho phép bạn bè gửi ảnh/lưu bút không cần mật khẩu</span>';
+        oldBox.replaceWith(toggleWrap);
+        toggleWrap.querySelector('#guestPostChk').addEventListener('change', () => {
+          if (oldBtn) oldBtn.click();
+        });
+      }
+    }
   }
+
+  /* 3. Chỉ lưu mật khẩu khi xác thực thành công; nếu báo sai thì mở lại ô nhập ngay */
+  let pendingPinCandidate = '';
 
   document.addEventListener('submit', (e) => {
     const form = e.target;
@@ -1880,77 +1949,33 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const inp = form.querySelector('input[type="password"]');
     const chk = form.querySelector('.remember-pin-chk');
     if (inp && inp.value.trim() && (!chk || chk.checked)) {
-      sessionStorage.setItem(storageFlagKey, 'true');
-      sessionStorage.setItem(storageValKey, inp.value.trim());
-      setTimeout(applySavedPinToAll, 500);
+      pendingPinCandidate = inp.value.trim();
     }
   }, true);
+
+  const statusObserver = new MutationObserver(() => {
+    const msgEl = document.getElementById('modalStatusMsg');
+    if (!msgEl) return;
+    const txt = msgEl.textContent.toLowerCase();
+    if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
+      pendingPinCandidate = '';
+      clearInvalidPin();
+    } else if (pendingPinCandidate && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
+      saveVerifiedPin(pendingPinCandidate);
+      pendingPinCandidate = '';
+      syncAllPinFields();
+    }
+  });
+
+  setTimeout(() => {
+    const msgEl = document.getElementById('modalStatusMsg');
+    if (msgEl) statusObserver.observe(msgEl, { childList: true, characterData: true, subtree: true });
+    syncAllPinFields();
+  }, 500);
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.admin-fab, .modal-tab')) {
-      setTimeout(applySavedPinToAll, 50);
+      setTimeout(syncAllPinFields, 50);
     }
   }, true);
-
-  setTimeout(applySavedPinToAll, 600);
-})();
-/* === GHIM CỨNG THANH NGANG TRÊN CÙNG KHI LƯỚT TRÊN ĐIỆN THOẠI === */
-(function pinTopBarOnMobile() {
-  function setupStickyHeader() {
-    if (window.innerWidth > 768) return;
-
-    const topBar = document.querySelector('.topbar, header, [class*="topbar"], [class*="nav"]');
-    if (!topBar || topBar.dataset.fixedBound) return;
-    topBar.dataset.fixedBound = 'true';
-
-    const placeholder = document.createElement('div');
-    placeholder.style.display = 'none';
-    topBar.parentNode.insertBefore(placeholder, topBar);
-
-    function handleScroll() {
-      if (window.innerWidth > 768) {
-        topBar.style.position = '';
-        placeholder.style.display = 'none';
-        return;
-      }
-
-      const rect = placeholder.style.display === 'block'
-        ? placeholder.getBoundingClientRect()
-        : topBar.getBoundingClientRect();
-
-      if (rect.top <= 0) {
-        if (placeholder.style.display !== 'block') {
-          placeholder.style.height = topBar.offsetHeight + 'px';
-          placeholder.style.display = 'block';
-        }
-        topBar.style.setProperty('position', 'fixed', 'important');
-        topBar.style.setProperty('top', '0px', 'important');
-        topBar.style.setProperty('left', '0px', 'important');
-        topBar.style.setProperty('right', '0px', 'important');
-        topBar.style.setProperty('width', '100%', 'important');
-        topBar.style.setProperty('z-index', '9999', 'important');
-        topBar.style.setProperty('box-shadow', '0 4px 16px rgba(0, 0, 0, 0.08)', 'important');
-      } else {
-        placeholder.style.display = 'none';
-        topBar.style.removeProperty('position');
-        topBar.style.removeProperty('top');
-        topBar.style.removeProperty('left');
-        topBar.style.removeProperty('right');
-        topBar.style.removeProperty('width');
-        topBar.style.removeProperty('z-index');
-        topBar.style.removeProperty('box-shadow');
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true });
-    handleScroll();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupStickyHeader);
-  } else {
-    setupStickyHeader();
-  }
-  setTimeout(setupStickyHeader, 500);
 })();
