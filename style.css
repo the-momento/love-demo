@@ -1540,3 +1540,179 @@ body.has-custom-bg .love-counter-box {
 #bgRemoveBtn:hover {
   background: #8f3b3b !important;
 }
+/* ===== 14. TỐI ƯU PHÂN CẤP THỊ GIÁC: TÔN VINH KỶ NIỆM & THU GỌN CÔNG CỤ PHỤ ===== */
+
+/* 1. Làm nổi bật tên cặp đôi trên thanh Topbar */
+.topbar {
+  height: 70px;
+  background-color: color-mix(in srgb, var(--th-bg) 92%, transparent);
+  border-bottom: 1px solid var(--th-border);
+}
+
+.topbar-names {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--th-text);
+}
+
+.topbar-names span {
+  font-style: normal;
+  font-size: 16px;
+  margin: 0 8px;
+}
+
+/* 2. Thu gọn thanh Copy Link & Nút Sắp xếp để không chiếm chỗ giữa màn hình */
+.share-bar-box {
+  max-width: 340px;
+  margin: 0 auto 14px;
+  padding: 4px 6px 4px 12px;
+  background: transparent;
+  border: 1px dashed var(--th-border);
+  opacity: 0.78;
+  transition: opacity 0.25s ease, background 0.25s ease;
+}
+
+.share-bar-box:hover {
+  opacity: 1;
+  background: var(--th-card-top);
+}
+
+.share-link-text {
+  font-size: 11px;
+}
+
+.share-action-btn {
+  padding: 4px 9px;
+  font-size: 11px;
+}
+
+.timeline-sort-bar {
+  margin: 0 auto 44px;
+}
+
+/* 3. Mở rộng trục dòng thời gian trên máy tính cho thoáng & hiển thị được 3-4 ảnh Story */
+.timeline {
+  max-width: 1080px;
+  padding: 0 32px 110px;
+}
+
+.timeline::before {
+  width: 1.5px;
+  background: var(--th-accent);
+  opacity: 0.32;
+}
+
+.memory-card {
+  width: calc(50% - 48px);
+  margin-bottom: 92px;
+  background: var(--th-card-top);
+  border: 1px solid var(--th-border);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(45, 35, 28, 0.05);
+}
+
+.memory-card::before {
+  left: -55px;
+  top: 26px;
+  width: 12px;
+  height: 12px;
+  background: var(--th-accent);
+  border: 3px solid var(--th-bg);
+  box-shadow: 0 0 0 1px var(--th-accent);
+}
+
+.memory-card:nth-child(even)::before {
+  left: auto;
+  right: -55px;
+}
+
+/* 4. Làm nổi bật Mốc Ngày Tháng & Lời Nhắn Kỷ Niệm (Thông tin quan trọng nhất) */
+.memory-date-tag {
+  top: 20px;
+  right: calc(100% + 76px);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--th-accent);
+  background: var(--th-card-top);
+  border: 1px solid var(--th-border);
+  padding: 5px 14px;
+  border-radius: 999px;
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(45, 35, 28, 0.04);
+}
+
+.memory-card:nth-child(even) .memory-date-tag {
+  right: auto;
+  left: calc(100% + 76px);
+}
+
+.memory-caption {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.55;
+  color: var(--th-text);
+  opacity: 1;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--th-border) 65%, transparent);
+}
+
+/* 5. Tinh chỉnh thẻ Story gọn gàng, sạch chữ thừa */
+.story-card {
+  flex: 0 0 138px;
+  height: 224px;
+}
+
+@media (min-width: 900px) {
+  .story-card {
+    flex: 0 0 148px;
+    height: 238px;
+  }
+}
+
+/* Tối ưu lại trên màn hình điện thoại */
+@media (max-width: 768px) {
+  .topbar-names {
+    font-size: 16px;
+  }
+  .timeline {
+    padding-left: 38px;
+    padding-right: 16px;
+  }
+  .timeline::before {
+    left: 18px;
+  }
+  .memory-card,
+  .memory-card:nth-child(even) {
+    width: 100%;
+    margin-bottom: 56px;
+    padding: 14px;
+  }
+  .memory-card::before,
+  .memory-card:nth-child(even)::before {
+    left: -26.5px;
+    right: auto;
+    top: 22px;
+  }
+  .memory-date-tag,
+  .memory-card:nth-child(even) .memory-date-tag {
+    position: static;
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .memory-caption {
+    font-size: 18.5px;
+  }
+}
