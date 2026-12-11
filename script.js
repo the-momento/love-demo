@@ -1778,6 +1778,27 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   if (note) note.textContent = 'Không gian lưu trữ kỷ niệm trực tuyến tinh tế dành cho tình yêu, tình bạn, gia đình và hành trình khôn lớn của bé.';
   if (footerTag) footerTag.textContent = 'TÌNH YÊU · BẠN BÈ · GIA ĐÌNH · NHẬT KÝ BÉ';
 
+  let userRequestedModal = false;
+
+  function findSetupOverlay() {
+    const candidates = document.querySelectorAll('div');
+    for (const el of candidates) {
+      if (el.id === 'cover' || el.closest('#cover')) continue;
+      const st = window.getComputedStyle(el);
+      if (st.position === 'fixed' && el.textContent.includes('Khởi tạo kỷ niệm')) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function toggleSetupOverlay(show) {
+    const overlay = findSetupOverlay();
+    if (!overlay) return;
+    overlay.style.setProperty('display', show ? 'flex' : 'none', 'important');
+  }
+
+  /* 1. Bấm nút "Bắt đầu tạo trang kỷ niệm" thì mở bảng */
   if (openBtn) {
     const labelSpan = openBtn.querySelector('span');
     if (labelSpan) labelSpan.textContent = 'Bắt đầu tạo trang kỷ niệm';
@@ -1785,20 +1806,36 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     openBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const setupModal = document.getElementById('setupModal') || document.querySelector('.setup-modal, .modal-backdrop');
-      if (setupModal) {
-        setupModal.style.display = 'flex';
-        setupModal.classList.add('open', 'show');
-      }
+      userRequestedModal = true;
+      toggleSetupOverlay(true);
     }, true);
   }
 
-  /* Ẩn tự động bật hộp thoại tạo trang lúc mới vào để khách ngắm trang bìa Vintage trước */
-  setTimeout(() => {
-    const setupModal = document.getElementById('setupModal') || document.querySelector('.setup-modal, .modal-backdrop');
-    if (setupModal && !sessionStorage.getItem('landing_modal_opened')) {
-      setupModal.style.display = 'none';
-      sessionStorage.setItem('landing_modal_opened', 'true');
+  /* 2. Bấm nút X hoặc bấm ra vùng nền tối bên ngoài để tắt bảng */
+  document.addEventListener('click', (e) => {
+    const overlay = findSetupOverlay();
+    if (!overlay || overlay.style.display === 'none') return;
+
+    const btn = e.target.closest('button, span, div');
+    const isCloseX = btn && btn.textContent.trim().toUpperCase() === 'X' && overlay.contains(btn);
+    const isBackdrop = (e.target === overlay);
+
+    if (isCloseX || isBackdrop) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      userRequestedModal = false;
+      toggleSetupOverlay(false);
     }
-  }, 150);
+  }, true);
+
+  /* 3. Tự động ẩn hộp thoại khi mới tải trang chủ */
+  const hideInterval = setInterval(() => {
+    if (userRequestedModal) return;
+    const overlay = findSetupOverlay();
+    if (overlay) {
+      toggleSetupOverlay(false);
+      clearInterval(hideInterval);
+    }
+  }, 80);
+  setTimeout(() => clearInterval(hideInterval), 4000);
 })();
