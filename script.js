@@ -732,6 +732,34 @@ if (roomRef) {
     const file = this.files[0];
     if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!'; this.value = ''; }
   });
+    const bgFileInputEl = document.getElementById('bgFileInput');
+  const bgOpacitySliderEl = document.getElementById('bgOpacitySlider');
+  const bgOpacityLabelEl = document.getElementById('bgOpacityLabel');
+
+  bgFileInputEl.addEventListener('change', function () {
+    statusMsg.textContent = '';
+    const file = this.files[0];
+    if (!file) return;
+    if (file.size / (1024 * 1024) > MAX_IMAGE_MB) {
+      statusMsg.textContent = '⚠️ Ảnh nền nặng vượt quá 10MB!';
+      this.value = '';
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    const bgLayer = document.getElementById('custom-bg-layer');
+    if (bgLayer) {
+      bgLayer.style.backgroundImage = "url('" + previewUrl + "')";
+      document.body.classList.add('has-custom-bg');
+    }
+  });
+
+  bgOpacitySliderEl.addEventListener('input', function () {
+    const val = Number(this.value);
+    bgOpacityLabelEl.textContent = val + '%';
+    const bgLayer = document.getElementById('custom-bg-layer');
+    if (bgLayer) bgLayer.style.opacity = (val / 100).toFixed(2);
+  });
+
   fab.addEventListener('click', () => {
     statusMsg.textContent = '';
     syncPinUI();
