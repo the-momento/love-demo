@@ -591,7 +591,6 @@ if (roomRef) {
                     storyCard.appendChild(cap);
                     }
 
-                    storyCard.appendChild(cap);
 
                     storyCard.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
                     track.appendChild(storyCard);
