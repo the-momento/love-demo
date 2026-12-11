@@ -7,6 +7,8 @@
   --th-muted: #8d8178;
   --th-accent: #b97867;
   --th-border: #e6dcd3;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
 }
 
 * {
@@ -17,13 +19,16 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
   background-color: var(--th-bg);
   color: var(--th-text);
-  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-  line-height: 1.65;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.72;
+  letter-spacing: -0.005em;
   transition: background-color 0.45s ease, color 0.45s ease;
 }
 
@@ -122,7 +127,7 @@ body.story-open {
 
 .cover-title,
 .memories-title {
-  font-family: 'Playfair Display', 'Times New Roman', serif;
+  font-family: var(--font-serif);
   font-weight: 500;
   color: var(--th-text);
 }
@@ -380,10 +385,10 @@ body.story-open {
 }
 
 .memory-caption {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-style: italic;
-  color: var(--th-muted);
-  font-size: 17px;
+  color: var(--th-text);
+  font-size: 19px;
   margin: 15px 0 0;
   line-height: 1.55;
   white-space: pre-line;
@@ -416,7 +421,7 @@ body.story-open {
 .ending {
   text-align: center;
   padding: 40px 20px 100px;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-style: italic;
   font-size: 18px;
   color: var(--th-muted);
@@ -785,9 +790,9 @@ body.story-open {
   top: 12px;
   right: calc(100% + 72px);
   white-space: nowrap;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--th-accent);
   letter-spacing: 0.03em;
 }
@@ -907,7 +912,7 @@ body.story-open {
   text-align: center;
 }
 .lb-main-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-serif);
   font-style: italic;
   font-size: 17px;
   color: #fff;
@@ -1330,53 +1335,53 @@ body.story-open {
   opacity: 0.38;
   filter: grayscale(1);
 }
-/* ===== BỐ CỤC LƯỚT NGANG KIỂU TIN FACEBOOK (STORY CAROUSEL) ===== */
+/* ===== 12. BỐ CỤC LƯỚT NGANG KIỂU TIN FACEBOOK & ĐỘ TƯƠNG PHẢN ẢNH NỀN ===== */
 .story-carousel-wrapper {
   position: relative;
   width: 100%;
   max-width: 100%;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .story-track {
   display: flex;
-  gap: 10px;
+  gap: 11px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   padding: 4px 2px 10px;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; /* Ẩn thanh cuộn trên Firefox */
+  scrollbar-width: none;
 }
 
 .story-track::-webkit-scrollbar {
-  display: none; /* Ẩn thanh cuộn trên Chrome/Safari */
+  display: none;
 }
 
-/* Thẻ ảnh dọc giống Story Facebook */
 .story-card {
   position: relative;
-  flex: 0 0 135px; /* Độ rộng mỗi thẻ trên điện thoại */
-  height: 225px;   /* Tỷ lệ dọc 9:16 giống tin FB */
+  flex: 0 0 132px;
+  height: 218px;
   border-radius: 14px;
   overflow: hidden;
   scroll-snap-align: start;
   cursor: pointer;
-  background: #f3ece7;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  background: var(--th-card-bot);
+  border: 1px solid var(--th-border);
+  box-shadow: 0 6px 18px rgba(45, 35, 28, 0.07);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
 @media (min-width: 768px) {
   .story-card {
-    flex: 0 0 155px;
-    height: 255px;
+    flex: 0 0 150px;
+    height: 248px;
   }
 }
 
 .story-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 10px 24px rgba(45, 35, 28, 0.13);
 }
 
 .story-card img,
@@ -1385,94 +1390,100 @@ body.story-open {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s ease;
+  transition: transform 0.4s ease;
 }
 
 .story-card:hover img,
 .story-card:hover video {
-  transform: scale(1.05);
+  transform: scale(1.04);
 }
 
-/* Lớp phủ mờ nhẹ phía dưới + số thứ tự ảnh */
 .story-card::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, transparent 45%);
+  background: linear-gradient(to top, rgba(20, 16, 14, 0.55) 0%, transparent 48%);
   pointer-events: none;
 }
 
+/* Huy hiệu số thứ tự tinh tế, đồng bộ màu chủ đề */
 .story-badge {
   position: absolute;
   top: 8px;
   left: 8px;
   z-index: 2;
-  background: rgba(24, 119, 242, 0.9);
-  color: #fff;
-  font-size: 11px;
+  background: rgba(25, 20, 18, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 99px;
-  border: 1.5px solid #fff;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .story-caption {
   position: absolute;
-  bottom: 8px;
-  left: 8px;
-  right: 8px;
+  bottom: 9px;
+  left: 9px;
+  right: 9px;
   z-index: 2;
-  color: #fff;
-  font-size: 12px;
+  color: #ffffff;
+  font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
-/* Nút mũi tên tròn sang trái/phải giống FB trên máy tính */
 .story-nav-btn {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 5;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.95);
-  color: #333;
-  font-size: 18px;
-  font-weight: bold;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--th-border);
+  background: var(--th-surface);
+  backdrop-filter: blur(8px);
+  color: var(--th-text);
+  font-size: 17px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s, transform 0.2s;
+  transition: background 0.2s, transform 0.2s, color 0.2s;
 }
 
 .story-nav-btn:hover {
-  background: #fff;
+  background: var(--th-card-top);
+  color: var(--th-accent);
   transform: translateY(-50%) scale(1.08);
 }
 
-.story-nav-btn.prev {
-  left: -12px;
+.story-nav-btn.prev { left: -14px; }
+.story-nav-btn.next { right: -14px; }
+
+/* Tối ưu tab quản lý 4 cột (+ Thêm bài | Nhạc | Ngày | Ảnh nền) */
+.modal-tabs {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
 }
 
-.story-nav-btn.next {
-  right: -12px;
+.modal-tab {
+  font-size: 11.5px;
+  padding: 7px 2px;
+  white-space: nowrap;
 }
 
-@media (max-width: 600px) {
-  .story-nav-btn {
-    display: none; /* Điện thoại vuốt trực tiếp bằng tay cho thoáng */
-  }
-}
+/* Lớp ảnh nền tùy chỉnh & đảm bảo tương phản dễ đọc trên cả 10 bảng màu */
 #custom-bg-layer {
   position: fixed;
   inset: 0;
@@ -1484,6 +1495,44 @@ body.story-open {
   pointer-events: none;
   transition: opacity 0.12s ease, background-image 0.3s ease;
 }
+
 body.has-custom-bg {
-  background-color: rgba(252, 248, 245, 0.72) !important;
+  background-color: color-mix(in srgb, var(--th-bg) 74%, transparent) !important;
+}
+
+/* Tạo lớp kính mờ siêu nhẹ phía sau thẻ kỷ niệm khi có ảnh nền để chữ luôn sắc nét */
+body.has-custom-bg .memory-card {
+  background: color-mix(in srgb, var(--th-surface) 78%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--th-border);
+}
+
+body.has-custom-bg .love-counter-box {
+  background: color-mix(in srgb, var(--th-surface) 82%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--th-border);
+}
+
+/* Tối ưu thao tác chạm trên điện thoại */
+@media (max-width: 600px) {
+  .story-nav-btn { display: none; }
+  .topbar-controls { gap: 4px; }
+  .ambient-toggle-btn, .music-btn {
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .admin-fab, .theme-toggle-btn {
+    width: 44px;
+    height: 44px;
+    bottom: 16px;
+  }
+  .admin-fab { left: 14px; }
+  .theme-toggle-btn { right: 14px; }
 }
