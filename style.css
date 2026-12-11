@@ -199,19 +199,23 @@ body.story-open { overflow-y: auto !important; height: auto !important; touch-ac
   position: relative;
   width: 68px;
   height: 56px;
+  border-radius: 12px;
   font-family: var(--font-serif);
   font-size: 32px;
   font-weight: 600;
   color: var(--th-accent);
+  background: color-mix(in srgb, var(--th-card-bot) 68%, transparent);
   user-select: none;
   font-variant-numeric: tabular-nums;
 }
 
 .flip-card .top, .flip-card .bottom, .flip-card .flap-top, .flip-card .flap-bottom {
   position: absolute; left: 0; width: 100%; height: 28px; line-height: 56px; text-align: center; overflow: hidden; backface-visibility: hidden;
+  background: color-mix(in srgb, var(--th-card-bot) 85%, var(--th-bg));
 }
-.flip-card .top, .flip-card .flap-top { top: 0; }
-.flip-card .bottom, .flip-card .flap-bottom { bottom: 0; line-height: 0; }
+.flip-card .top, .flip-card .flap-top { top: 0; border-radius: 12px 12px 0 0; }
+.flip-card .bottom, .flip-card .flap-bottom { bottom: 0; line-height: 0; border-radius: 0 0 12px 12px; }
+
 .flip-card .flap-top, .flip-card .flap-bottom { display: none; }
 
 .flip-card.is-flipping .flap-top { display: block; z-index: 3; transform-origin: 50% 100%; animation: cardFlipTop 0.25s ease-in forwards; }
