@@ -585,7 +585,7 @@ if (roomRef) {
 
                     const cap = document.createElement('div');
                     cap.className = 'story-caption';
-                    const noteText = mediaItem.note || mediaItem.caption || '';
+                    const noteText = m.note || m.caption || '';
                     if (noteText) {
                     cap.textContent = noteText;
                     storyCard.appendChild(cap);
