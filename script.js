@@ -840,16 +840,64 @@ if (roomRef) {
     });
   });
 
+    function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
+  return new Promise((resolve) => {
+    if (!file || !file.type.startsWith('image/') || file.type === 'image/gif') {
+      resolve(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width <= maxWidth && file.size <= 450 * 1024) {
+          resolve(file);
+          return;
+        }
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+          resolve(new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() }));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => resolve(file);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(file);
+    reader.readAsDataURL(file);
+  });
+}
 
-  async function uploadToCloudinary(file) {
+  
+  async function (file) {
     const formData = new FormData();
-    formData.append('file', file);
+    const fileToUpload = await compressImageFile(file);
+    formData.append('file', fileToUpload);
     formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
     const cloudHost = ['api', 'cloudinary', 'com'].join('.');
     const res = await fetch('https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload', { method: 'POST', body: formData });
     if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
     const data = await res.json();
+    
     let finalUrl = data.secure_url;
+      if (data.resource_type === 'image' && finalUrl.includes('/upload/')) {
+    finalUrl = finalUrl.replace('/upload/', '/upload/f_auto,q_auto/');
+  }
+
     if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
     return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
   }
@@ -868,7 +916,7 @@ if (roomRef) {
       statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
       const uploadedMedia = [];
       for (let i = 0; i < files.length; i++) {
-        const up = await uploadToCloudinary(files[i]);
+        const up = await (files[i]);
         up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
         uploadedMedia.push(up);
       }
@@ -890,7 +938,7 @@ if (roomRef) {
     try {
       btn.disabled = true;
       statusMsg.textContent = '⏳ Đang tải bài nhạc mới lên...';
-      const uploaded = await uploadToCloudinary(file);
+      const uploaded = await (file);
       await roomRef.set({ musicUrl: uploaded.url }, { merge: true });
       handlePinSuccess(e.target);
       e.target.reset();
