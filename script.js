@@ -769,6 +769,9 @@ if (roomRef) {
     syncPinUI();
     document.getElementById('postMilestoneDateInput').value = new Date().toISOString().slice(0, 10);
     document.getElementById('globalDateInput').value = currentStartDateStr;
+    bgFileInputEl.value = '';
+    bgOpacitySliderEl.value = currentBgOpacity;
+    bgOpacityLabelEl.textContent = currentBgOpacity + '%';
     backdrop.classList.add('open');
   });
 
