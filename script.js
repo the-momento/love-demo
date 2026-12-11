@@ -1633,7 +1633,9 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   function syncSkinButtons(skinName) {
     const target = (skinName === 'editorial' || !skinName) ? 'minimal' : skinName;
-    document.body.setAttribute('data-skin', target);
+    if (document.body.getAttribute('data-skin') !== target) {
+      document.body.setAttribute('data-skin', target);
+    }
     bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.skin === target);
     });
@@ -1656,10 +1658,5 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   });
 
-  // Tự đồng bộ trạng thái nút khi load dữ liệu phòng
-  const observer = new MutationObserver(() => {
-    syncSkinButtons(document.body.getAttribute('data-skin'));
-  });
-  observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
-  syncSkinButtons(document.body.getAttribute('data-skin'));
+  setTimeout(() => syncSkinButtons(document.body.getAttribute('data-skin')), 600);
 })();
