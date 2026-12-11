@@ -1894,3 +1894,63 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   setTimeout(applySavedPinToAll, 600);
 })();
+/* === GHIM CỨNG THANH NGANG TRÊN CÙNG KHI LƯỚT TRÊN ĐIỆN THOẠI === */
+(function pinTopBarOnMobile() {
+  function setupStickyHeader() {
+    if (window.innerWidth > 768) return;
+
+    const topBar = document.querySelector('.topbar, header, [class*="topbar"], [class*="nav"]');
+    if (!topBar || topBar.dataset.fixedBound) return;
+    topBar.dataset.fixedBound = 'true';
+
+    const placeholder = document.createElement('div');
+    placeholder.style.display = 'none';
+    topBar.parentNode.insertBefore(placeholder, topBar);
+
+    function handleScroll() {
+      if (window.innerWidth > 768) {
+        topBar.style.position = '';
+        placeholder.style.display = 'none';
+        return;
+      }
+
+      const rect = placeholder.style.display === 'block'
+        ? placeholder.getBoundingClientRect()
+        : topBar.getBoundingClientRect();
+
+      if (rect.top <= 0) {
+        if (placeholder.style.display !== 'block') {
+          placeholder.style.height = topBar.offsetHeight + 'px';
+          placeholder.style.display = 'block';
+        }
+        topBar.style.setProperty('position', 'fixed', 'important');
+        topBar.style.setProperty('top', '0px', 'important');
+        topBar.style.setProperty('left', '0px', 'important');
+        topBar.style.setProperty('right', '0px', 'important');
+        topBar.style.setProperty('width', '100%', 'important');
+        topBar.style.setProperty('z-index', '9999', 'important');
+        topBar.style.setProperty('box-shadow', '0 4px 16px rgba(0, 0, 0, 0.08)', 'important');
+      } else {
+        placeholder.style.display = 'none';
+        topBar.style.removeProperty('position');
+        topBar.style.removeProperty('top');
+        topBar.style.removeProperty('left');
+        topBar.style.removeProperty('right');
+        topBar.style.removeProperty('width');
+        topBar.style.removeProperty('z-index');
+        topBar.style.removeProperty('box-shadow');
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    handleScroll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupStickyHeader);
+  } else {
+    setupStickyHeader();
+  }
+  setTimeout(setupStickyHeader, 500);
+})();
