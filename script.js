@@ -918,7 +918,7 @@ if (roomRef) {
       statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
       const uploadedMedia = [];
       for (let i = 0; i < files.length; i++) {
-       const up = await uploadMediaToCloudinary(files[i]);
+       const up = await uploadToCloudinary(files[i]);
         up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
         uploadedMedia.push(up);
       }
@@ -940,7 +940,7 @@ if (roomRef) {
     try {
       btn.disabled = true;
       statusMsg.textContent = '⏳ Đang tải bài nhạc mới lên...';
-      const uploaded = await uploadMediaToCloudinary(file);
+      const uploaded = await uploadToCloudinary(file);
       await roomRef.set({ musicUrl: uploaded.url }, { merge: true });
       handlePinSuccess(e.target);
       e.target.reset();
