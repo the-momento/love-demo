@@ -1841,11 +1841,9 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
   if (roomId === 'default') return;
 
-  // Khóa lưu trữ RIÊNG BIỆT cho 2 lớp (không dùng chung)
-  const COVER_PERSIST_KEY = 'momento_cover_persist_' + roomId; // Nhớ mở trang bìa qua nhiều lần tải lại
-  const COVER_SESSION_KEY = 'momento_cover_session_' + roomId; // Chỉ mở trang bìa trong phiên hiện tại
-  const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;   // Chỉ nhớ mật khẩu Thêm/Sửa/Xóa khi tích ở form bên trong
-
+  const COVER_PERSIST_KEY = 'momento_cover_persist_' + roomId;
+  const COVER_SESSION_KEY = 'momento_cover_session_' + roomId;
+  const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;
   const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
 
   /* --- LỚP 1: MẬT KHẨU MỞ TRANG BÌA (ĐỘC LẬP HOÀN TOÀN) --- */
@@ -1855,7 +1853,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const openBtn = document.getElementById('openButton');
     if (!coverEl || !coverInner || !openBtn || document.getElementById('coverPinGate')) return;
 
-    // Nếu đã tích "Nhớ đăng nhập" ở trang bìa trước đó -> tự mở bìa luôn
     if (localStorage.getItem(COVER_PERSIST_KEY) === 'true' || sessionStorage.getItem(COVER_SESSION_KEY) === 'true') {
       coverEl.style.display = 'none';
       return;
@@ -1877,7 +1874,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin)
         ? String(currentRoomConfig.adminPin).trim()
         : '';
-      // Nếu phòng không cài mật khẩu thì mở bình thường
       if (!realPin) return;
 
       const entered = (document.getElementById('coverPinInput').value || '').trim();
@@ -1892,7 +1888,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         return;
       }
 
-      // Đúng mật khẩu trang bìa -> CHỈ lưu trạng thái mở bìa, KHÔNG lưu sang lớp Thêm/Sửa/Xóa
       errEl.textContent = '';
       sessionStorage.setItem(COVER_SESSION_KEY, 'true');
       if (document.getElementById('coverRememberChk').checked) {
@@ -1903,11 +1898,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }, true);
   }
 
-  /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
+  /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA & 1 DẤU TÍCH LƯU BÚT DUY NHẤT --- */
   function syncActionPinFields() {
     const savedActionPin = sessionStorage.getItem(ACTION_SESSION_KEY) || '';
-    const guestOpen = Boolean(window.allowGuestPost || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
 
+    // Luôn đảm bảo hiện ô nhập mật khẩu ở cả 4 tab khi chưa nhớ mật khẩu thao tác
     pinIds.forEach(id => {
       const inp = document.getElementById(id);
       if (!inp) return;
@@ -1918,36 +1913,60 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const remGroup = form.querySelector('.remember-group');
 
       if (savedActionPin) {
-        // Chỉ tự điền & ẩn nếu người dùng ĐÃ TÍCH nhớ ở form Thêm/Sửa/Xóa
         inp.value = savedActionPin;
         if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
         if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
       } else {
-        // Mặc định luôn hiện ô nhập mật khẩu & ô tích nhớ (trừ khi bạn bè đăng lưu bút mở)
-        if (id === 'postPinInput' && guestOpen) {
-          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
-        } else {
-          if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
-        }
+        if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
         if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
       }
     });
 
-    // Giữ dấu tích gọn cho quyền đăng lưu bút bạn bè
+    // Ẩn triệt để hộp "✦ Lưu bút mở... [Khóa lại]" cũ và chỉ dùng 1 ô dấu tích duy nhất
     const postForm = document.getElementById('tab-post');
-    if (postForm && !document.getElementById('guestPostToggleWrap')) {
-      const oldBox = Array.from(postForm.querySelectorAll('div')).find(d => d.textContent.includes('Lưu bút mở') || d.textContent.includes('Khóa lại'));
-      if (oldBox) {
-        const oldBtn = oldBox.querySelector('button');
-        const toggleWrap = document.createElement('label');
+    if (postForm) {
+      let legacyToggleBtn = null;
+      postForm.querySelectorAll('div').forEach(div => {
+        if (div.id === 'guestPostToggleWrap') return;
+        const txt = div.textContent || '';
+        if (txt.includes('Lưu bút mở') || txt.includes('Lưu bút khóa') || txt.includes('Khóa lại') || txt.includes('Mở lưu bút')) {
+          div.style.setProperty('display', 'none', 'important');
+          const b = div.querySelector('button');
+          if (b) legacyToggleBtn = b;
+        }
+      });
+
+      const isGuestOpen = Boolean(
+        (legacyToggleBtn && legacyToggleBtn.textContent.includes('Khóa lại')) ||
+        window.allowGuestPost ||
+        (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost)
+      );
+
+      let toggleWrap = document.getElementById('guestPostToggleWrap');
+      if (!toggleWrap) {
+        toggleWrap = document.createElement('label');
         toggleWrap.id = 'guestPostToggleWrap';
-        toggleWrap.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;margin:8px 0;border:1px solid var(--th-border);border-radius:10px;font-size:13px;cursor:pointer;user-select:none;';
-        toggleWrap.innerHTML = '<input type="checkbox" id="guestPostChk"' + (guestOpen ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>Cho phép bạn bè gửi ảnh/lưu bút không cần mật khẩu</span>';
-        oldBox.replaceWith(toggleWrap);
-        toggleWrap.querySelector('#guestPostChk').addEventListener('change', () => {
-          if (oldBtn) oldBtn.click();
+        toggleWrap.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;border:1px solid var(--th-border);border-radius:10px;font-size:13px;cursor:pointer;user-select:none;background:var(--th-card-top);';
+        toggleWrap.innerHTML = '<input type="checkbox" id="guestPostChk" style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>Cho phép bạn bè gửi ảnh/lưu bút không cần mật khẩu</span>';
+
+        const pinGroup = postForm.querySelector('.pin-group');
+        if (pinGroup) {
+          postForm.insertBefore(toggleWrap, pinGroup);
+        } else {
+          postForm.appendChild(toggleWrap);
+        }
+
+        toggleWrap.querySelector('#guestPostChk').addEventListener('change', function () {
+          const hiddenBtn = Array.from(postForm.querySelectorAll('button')).find(
+            b => b.type !== 'submit' && (b.textContent.includes('Khóa lại') || b.textContent.includes('Mở'))
+          );
+          if (hiddenBtn) hiddenBtn.click();
+          setTimeout(syncActionPinFields, 150);
         });
       }
+
+      const chkEl = document.getElementById('guestPostChk');
+      if (chkEl) chkEl.checked = isGuestOpen;
     }
   }
 
@@ -1958,7 +1977,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
     const inp = form.querySelector('input[type="password"]');
     const chk = form.querySelector('.remember-pin-chk');
-    // Chỉ lưu tạm nếu người dùng CÓ TÍCH vào ô "Chỉ nhập mật khẩu 1 lần" trong form này
     if (inp && inp.value.trim() && chk && chk.checked) {
       pendingActionPin = inp.value.trim();
     } else {
@@ -1973,7 +1991,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const txt = msgEl.textContent.toLowerCase();
 
     if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
-      // Nhập sai -> xóa ngay và mở lại ô mật khẩu để nhập lại
       pendingActionPin = '';
       sessionStorage.removeItem(ACTION_SESSION_KEY);
       pinIds.forEach(id => {
@@ -1982,7 +1999,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
       syncActionPinFields();
     } else if (pendingActionPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
-      // Nhập đúng & có tích nhớ -> lưu riêng cho các thao tác Thêm/Sửa/Xóa
       sessionStorage.setItem(ACTION_SESSION_KEY, pendingActionPin);
       pendingActionPin = '';
       syncActionPinFields();
@@ -1998,7 +2014,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.admin-fab, .modal-tab')) {
-      setTimeout(syncActionPinFields, 50);
+      setTimeout(syncActionPinFields, 60);
     }
   }, true);
 })();
+
