@@ -2364,12 +2364,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     e.stopPropagation();
   });
 
-  document.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
     if (!menuWrap.contains(e.target)) {
       dropdown.classList.remove('is-open');
       menuBtn.setAttribute('aria-expanded', 'false');
     }
   });
+
 
   // 1. Nút Thêm kỷ niệm & Cài đặt (đóng menu để mở hộp thoại)
   document.getElementById('menuAddMemBtn').addEventListener('click', () => {
