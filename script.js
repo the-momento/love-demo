@@ -1948,7 +1948,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     setTimeout(setupCoverGate, 300);
   } catch (err) { console.warn(err); }
 })();
-/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ ĐỒNG NHẤT & ẨN NÚT BẠN BÈ Ở TÌNH YÊU/GIA ĐÌNH === */
+/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ LƯU TRONG PHIÊN (3 TÌNH HUỐNG CHUẨN) === */
 (function initUnifiedAdminPin() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
@@ -1963,13 +1963,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     } catch (e) {}
 
-       function isFriendRoom() {
+    function isFriendRoom() {
       const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
       if (!cfg) return false;
       const allVals = Object.values(cfg).map(function (v) { return typeof v === 'string' ? v : ''; }).join(' ').toLowerCase();
-      return allVals.includes('bạn bè') || allVals.includes('ban be') || allVals.includes('friends') || allVals.includes('friend');
+      return allVals.includes('friends');
     }
-
 
     function isGuestOpenMode() {
       if (!isFriendRoom()) return false;
@@ -1988,7 +1987,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const friendMode = isFriendRoom();
       const guestOpen = isGuestOpenMode();
 
-      // Ẩn khung nút Mở cho bạn bè nếu là phòng Tình yêu hoặc Gia đình
       const postForm = document.getElementById('tab-post');
       if (postForm && cachedRoomData) {
         postForm.querySelectorAll('div').forEach(function (div) {
@@ -2009,6 +2007,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         let notice = form.querySelector('.saved-pin-notice');
 
         if (savedAdmin) {
+          // Tình huống 1: Đã lưu trong phiên -> ẩn ô nhập MK, hiện thông báo đã lưu + ô bỏ lưu
           inp.value = savedAdmin;
           if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
           if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
@@ -2029,7 +2028,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
             if (chk) chk.checked = true;
           }
         } else {
-          if (inp.value) inp.value = '';
+          // Tình huống 2 & 3: Chưa lưu -> giữ nguyên ô nhập MK & ô tích
           if (notice) notice.style.setProperty('display', 'none', 'important');
           if (id === 'postPinInput' && guestOpen) {
             if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
@@ -2068,7 +2067,9 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         }
         if (realPin && entered !== realPin) {
           if (msgEl) { msgEl.textContent = entered ? '❌ Sai mật khẩu quản trị!' : '⚠️ Vui lòng nhập mật khẩu quản trị!'; msgEl.style.color = '#c93b3b'; }
-          clearAdminPin(); return;
+          if (inp) inp.value = '';
+          clearAdminPin();
+          return;
         }
         if (inp) inp.value = entered;
         pendingPin = entered;
@@ -2087,10 +2088,17 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       if (!msgEl) return;
       const txt = msgEl.textContent.toLowerCase();
       if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
+        // Tình huống 2: Nhập sai -> không lưu, xóa trống ô nhập để nhập lại
         pendingPin = ''; shouldSave = false; clearAdminPin();
       } else if (pendingPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
-        if (shouldSave) sessionStorage.setItem(ADMIN_SESSION_KEY, pendingPin);
-        else clearAdminPin();
+        if (shouldSave) {
+          // Tình huống 1: Nhập đúng + tích lưu -> lưu trong phiên & ẩn ô nhập
+          sessionStorage.setItem(ADMIN_SESSION_KEY, pendingPin);
+        } else {
+          // Tình huống 3: Nhập đúng + không tích -> không lưu, giữ nguyên ô nhập
+          sessionStorage.removeItem(ADMIN_SESSION_KEY);
+          pinIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+        }
         pendingPin = ''; shouldSave = false; syncAdminFields();
       }
     });
@@ -2117,6 +2125,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }, true);
   } catch (err) { console.warn(err); }
 })();
+
 /* === PHẦN 3: QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA ẢNH CŨ === */
 (function initStrictGuestBoundary() {
   try {
