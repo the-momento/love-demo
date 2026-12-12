@@ -2766,10 +2766,15 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         if (n1) updateData.name1 = n1;
         if (n2) updateData.name2 = n2;
 
-        if (typeof roomRef !== 'undefined' && roomRef) {
+                if (typeof roomRef !== 'undefined' && roomRef) {
           this.textContent = 'Đang lưu...';
           try {
             await roomRef.update(updateData);
+            if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
+              currentRoomConfig.customCoverTitle = t1;
+              currentRoomConfig.customHeroTitle = t2;
+            }
+            applyCustomTitlesDirect(t1, t2);
             modal.classList.remove('is-open');
           } catch (err) {
             alert('Không lưu được: ' + err.message);
@@ -2783,7 +2788,10 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
             applyRoomConfig(currentRoomConfig);
           }
           if (n1 && n2 && typeof applyCoupleNames === 'function') applyCoupleNames(n1, n2);
+          applyCustomTitlesDirect(t1, t2);
           modal.classList.remove('is-open');
+        }
+
         }
       });
     }
