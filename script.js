@@ -2373,21 +2373,36 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   });
 
 
-  // 1. Nút Thêm kỷ niệm & Cài đặt (đóng menu để mở hộp thoại)
+  // 1. Nút Thêm kỷ niệm & Cài đặt (tự tìm mọi thẻ button/a/div bên ngoài và kích hoạt chuẩn)
+  function clickOuterControl(regex) {
+    const candidates = Array.from(
+      document.querySelectorAll('button, a, [role="button"], [id*="add" i], [id*="mem" i], [id*="set" i], [class*="fab" i], [class*="btn" i]')
+    );
+    const target = candidates.find((el) => {
+      if (menuWrap.contains(el)) return false;
+      const info = [
+        el.textContent,
+        el.id,
+        el.className,
+        el.getAttribute('title'),
+        el.getAttribute('aria-label')
+      ].join(' ');
+      return regex.test(info);
+    });
+    if (target) {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      target.click();
+    }
+  }
+
   document.getElementById('menuAddMemBtn').addEventListener('click', () => {
     dropdown.classList.remove('is-open');
-    const target = Array.from(document.querySelectorAll('button')).find(
-      (b) => !menuWrap.contains(b) && b.textContent.includes('Thêm kỷ niệm')
-    );
-    if (target) target.click();
+    clickOuterControl(/thêm kỷ niệm|thêm mới|add.?mem|new.?mem/i);
   });
 
   document.getElementById('menuSettingsBtn').addEventListener('click', () => {
     dropdown.classList.remove('is-open');
-    const target = Array.from(document.querySelectorAll('button')).find(
-      (b) => !menuWrap.contains(b) && b.textContent.includes('Cài đặt')
-    );
-    if (target) target.click();
+    clickOuterControl(/cài đặt|thiết lập|setting|config/i);
   });
 
   // 2. Nút Âm thanh (nối thẳng #musicButton, giữ nguyên menu)
