@@ -1836,7 +1836,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === TÁCH BẠCH 2 LỚP MẬT KHẨU: MỞ TRANG BÌA (ĐỘC LẬP) & THÊM/SỬA/XÓA === */
+/* === TÁCH BẠCH 2 LỚP MẬT KHẨU: KHÓA CHẶT TRANG BÌA & QUẢN TRỊ BÊN TRONG === */
 (function initTwoLayerPinSystem() {
   const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
   if (roomId === 'default') return;
@@ -1845,12 +1845,24 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;
   const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
 
-  /* --- LỚP 1: MẬT KHẨU MỞ TRANG BÌA (LUÔN HIỆN BÌA, TÍCH THÌ ĐIỀN SẴN, KHÔNG TÍCH THÌ TRỐNG) --- */
+  let fetchedRoomPin = null; // null = đang tải dữ liệu từ Firebase
+
+  if (typeof roomRef !== 'undefined' && roomRef) {
+    roomRef.onSnapshot(doc => {
+      fetchedRoomPin = doc.exists ? String(doc.data().adminPin || '').trim() : '';
+    });
+  }
+
+  /* --- LỚP 1: KHÓA CHẶT MẬT KHẨU MỞ TRANG BÌA --- */
   function setupCoverGate() {
     const coverEl = document.getElementById('cover');
     const coverInner = document.querySelector('#cover .cover-inner');
-    const openBtn = document.getElementById('openButton');
-    if (!coverEl || !coverInner || !openBtn || document.getElementById('coverPinGate')) return;
+    const rawOpenBtn = document.getElementById('openButton');
+    if (!coverEl || !coverInner || !rawOpenBtn || document.getElementById('coverPinGate')) return;
+
+    // Nhân bản nút mở để xóa sạch mọi sự kiện mở trang bìa tự do cũ
+    const openBtn = rawOpenBtn.cloneNode(true);
+    rawOpenBtn.parentNode.replaceChild(openBtn, rawOpenBtn);
 
     const savedCoverPin = localStorage.getItem(COVER_SAVED_PIN_KEY) || '';
     const hasSavedCover = Boolean(savedCoverPin);
@@ -1869,43 +1881,73 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
     const coverPinInput = document.getElementById('coverPinInput');
     const coverRememberChk = document.getElementById('coverRememberChk');
+    const errEl = document.getElementById('coverPinErr');
 
     coverRememberChk.addEventListener('change', function () {
       if (!this.checked) localStorage.removeItem(COVER_SAVED_PIN_KEY);
     });
 
-    openBtn.addEventListener('click', function (e) {
-      const realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin)
-        ? String(currentRoomConfig.adminPin).trim()
-        : '';
-      if (!realPin) return;
+    function unlockCoverView() {
+      coverEl.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
+      coverEl.style.opacity = '0';
+      coverEl.style.pointerEvents = 'none';
+      setTimeout(() => {
+        coverEl.style.display = 'none';
+        coverEl.classList.add('is-hidden', 'opened');
+      }, 550);
+    }
+
+    async function handleOpenCover(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
 
       const entered = (coverPinInput.value || '').trim();
-      const errEl = document.getElementById('coverPinErr');
+      errEl.textContent = '';
 
-      if (entered !== realPin) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
+      // Lấy mã PIN chuẩn xác nhất từ Firebase nếu chưa kịp tải xong
+      let realPin = fetchedRoomPin;
+      if (realPin === null && typeof roomRef !== 'undefined' && roomRef) {
+        errEl.textContent = '⏳ Đang kiểm tra mật khẩu...';
+        try {
+          const snap = await roomRef.get();
+          realPin = snap.exists ? String(snap.data().adminPin || '').trim() : '';
+          fetchedRoomPin = realPin;
+        } catch (err) {
+          errEl.textContent = '⚠️ Lỗi kết nối, thử lại nhé!';
+          return;
+        }
+      } else if (realPin === null && typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
+        realPin = String(currentRoomConfig.adminPin || '').trim();
+      }
+
+      // Chỉ cho mở khi phòng không đặt PIN hoặc nhập khớp 100%
+      if (realPin && entered !== realPin) {
         errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
         coverPinInput.value = '';
         coverPinInput.focus();
         return;
       }
 
-      // Nhập đúng mật khẩu trang bìa
+      // Nhập đúng -> xử lý lưu nhớ hoặc xóa mật khẩu vừa gõ
       errEl.textContent = '';
-      if (coverRememberChk.checked) {
+      if (coverRememberChk.checked && entered) {
         localStorage.setItem(COVER_SAVED_PIN_KEY, entered);
       } else {
         localStorage.removeItem(COVER_SAVED_PIN_KEY);
         coverPinInput.value = '';
       }
-    }, true);
+
+      unlockCoverView();
+    }
+
+    openBtn.addEventListener('click', handleOpenCover);
+    coverPinInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleOpenCover(e);
+    });
   }
 
   /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
   function syncActionPinFields() {
-    // Xóa bỏ dòng tick thừa nếu còn sót lại
     const oldExtraToggle = document.getElementById('guestPostToggleWrap');
     if (oldExtraToggle) oldExtraToggle.remove();
 
@@ -1921,12 +1963,10 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const remGroup = form.querySelector('.remember-group');
 
       if (savedActionPin) {
-        // Đã nhập đúng & có tích lưu -> ẩn ô mật khẩu và dòng tích
         inp.value = savedActionPin;
         if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
         if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
       } else {
-        // Chưa lưu -> luôn giữ nguyên ô nhập và dòng tích
         if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
         if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
       }
@@ -1951,7 +1991,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const txt = msgEl.textContent.toLowerCase();
 
     if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
-      // Nhập sai -> xóa mật khẩu vừa nhập, giữ nguyên trường nhập và ô tích
       pendingActionPin = '';
       pendingShouldSave = false;
       sessionStorage.removeItem(ACTION_SESSION_KEY);
@@ -1962,10 +2001,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       syncActionPinFields();
     } else if (pendingActionPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
       if (pendingShouldSave) {
-        // Nhập đúng + CÓ tích -> lưu vào phiên và ẩn trường nhập
         sessionStorage.setItem(ACTION_SESSION_KEY, pendingActionPin);
       } else {
-        // Nhập đúng + KHÔNG tích -> xóa mật khẩu vừa gõ, giữ nguyên trường nhập
         sessionStorage.removeItem(ACTION_SESSION_KEY);
         pinIds.forEach(id => {
           const inp = document.getElementById(id);
@@ -1978,12 +2015,18 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
   });
 
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupCoverGate);
+  } else {
+    setupCoverGate();
+  }
+
   setTimeout(() => {
     setupCoverGate();
     const msgEl = document.getElementById('modalStatusMsg');
     if (msgEl) statusObserver.observe(msgEl, { childList: true, characterData: true, subtree: true });
     syncActionPinFields();
-  }, 450);
+  }, 300);
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.admin-fab, .modal-tab')) {
