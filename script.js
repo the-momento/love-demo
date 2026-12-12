@@ -2303,16 +2303,15 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
   setInterval(updateTracker, 800);
 })();
-// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (GOM TOÀN BỘ CÔNG CỤ) ===
+// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (BẢN SỬA LỖI GIỮ MỞ & NỐI NÚT) ===
 (function initUnifiedTopbarMenu() {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
 
-  // 1. Tạo nút mở Menu trên thanh topbar
   const menuWrap = document.createElement('div');
   menuWrap.className = 'topbar-menu-wrap';
   menuWrap.innerHTML =
-    '<button type="button" class="topbar-menu-btn" id="unifiedMenuBtn" aria-expanded="false" title="Mở bảng điều khiển">' +
+    '<button type="button" class="topbar-menu-btn" id="unifiedMenuBtn" aria-expanded="false">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
       '<span>Menu</span>' +
     '</button>' +
@@ -2327,8 +2326,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       '<div class="td-section">' +
         '<div class="td-label">Trải nghiệm & Hiệu ứng</div>' +
         '<div class="td-row-2">' +
-          '<button type="button" class="td-action-btn" id="menuMusicToggleBtn">🔇 Tắt/Bật nhạc</button>' +
-          '<button type="button" class="td-action-btn" id="menuParticleToggleBtn">✨ Hạt bay: Bật</button>' +
+          '<button type="button" class="td-action-btn" id="menuMusicToggleBtn">🔇 Âm thanh</button>' +
+          '<button type="button" class="td-action-btn" id="menuParticleToggleBtn">✨ Hạt bay</button>' +
         '</div>' +
       '</div>' +
       '<div class="td-section">' +
@@ -2353,7 +2352,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const menuBtn = document.getElementById('unifiedMenuBtn');
   const dropdown = document.getElementById('unifiedMenuDropdown');
 
-  // Đóng / Mở menu khi click
+  // Bấm vào nút Menu để bật/tắt
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = dropdown.classList.toggle('is-open');
@@ -2361,6 +2360,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     syncWidgetsIntoMenu();
   });
 
+  // Chặn mọi click bên trong bảng Menu để KHÔNG bao giờ tự tắt khi đang chọn
+  dropdown.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  // Chỉ đóng khi click ra ngoài vùng menuWrap
   document.addEventListener('click', (e) => {
     if (!menuWrap.contains(e.target)) {
       dropdown.classList.remove('is-open');
@@ -2368,20 +2373,26 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
   });
 
-  // 2. Nối nút "+ Thêm kỷ niệm" & "⚙ Cài đặt" trong menu với nút gốc bên ngoài
+  // Hàm tìm nút gốc bên ngoài theo nội dung chữ hoặc thuộc tính để bấm hộ
+  function triggerOuterButton(keywords) {
+    const allBtns = Array.from(document.querySelectorAll('button, a'));
+    const target = allBtns.find((el) => {
+      if (menuWrap.contains(el)) return false;
+      const txt = (el.textContent + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+      return keywords.some((kw) => txt.includes(kw));
+    });
+    if (target) target.click();
+  }
+
   document.getElementById('menuAddMemBtn').addEventListener('click', () => {
-    dropdown.classList.remove('is-open');
-    const extAdd = document.querySelector('#addMemoryBtn, .add-memory-btn, [data-action="add-memory"], .fab-add');
-    if (extAdd) extAdd.click();
+    triggerOuterButton(['thêm kỷ niệm', 'thêm mới', 'add-memory']);
   });
 
   document.getElementById('menuSettingsBtn').addEventListener('click', () => {
-    dropdown.classList.remove('is-open');
-    const extSet = document.querySelector('#settingsBtn, .settings-btn, [data-action="settings"], .fab-settings');
-    if (extSet) extSet.click();
+    triggerOuterButton(['cài đặt', 'thiết lập', 'settings']);
   });
 
-  // 3. Nối nút Âm thanh với nút nhạc chính trên topbar
+  // Nối nút Âm thanh
   const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
   const mainMusicBtn = document.getElementById('musicButton');
   function updateMenuMusicLabel() {
@@ -2394,66 +2405,27 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     setTimeout(updateMenuMusicLabel, 80);
   });
 
-  // 4. Bật / Tắt hiệu ứng hạt bay toàn trang
+  // Nối nút Hạt bay (bấm thẳng nút hạt bay gốc nếu có)
   const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
-  let particlesEnabled = localStorage.getItem('lm_particles_off') !== '1';
-  function applyParticleState() {
-    document.body.classList.toggle('particles-disabled', !particlesEnabled);
-    menuParticleBtn.textContent = particlesEnabled ? '✨ Hạt bay: Bật' : '🚫 Hạt bay: Tắt';
-  }
-  applyParticleState();
   menuParticleBtn.addEventListener('click', () => {
-    particlesEnabled = !particlesEnabled;
-    localStorage.setItem('lm_particles_off', particlesEnabled ? '0' : '1');
-    applyParticleState();
+    triggerOuterButton(['hạt', 'tim bay', 'hiệu ứng', 'particle', 'effect']);
   });
 
-  // 5. Copy Link & Tải QR (kết nối nút có sẵn hoặc tự tạo QR chuẩn nếu chưa mở hộp thoại)
-  document.getElementById('menuCopyLinkBtn').addEventListener('click', async function () {
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-      this.textContent = '✅ Đã copy link!';
-    } catch {
-      const inp = document.createElement('input');
-      inp.value = url;
-      document.body.appendChild(inp);
-      inp.select();
-      document.execCommand('copy');
-      inp.remove();
-      this.textContent = '✅ Đã copy link!';
-    }
-    setTimeout(() => { this.textContent = '🔗 Copy link'; }, 2000);
+  // Nối Copy link & Tải QR
+  document.getElementById('menuCopyLinkBtn').addEventListener('click', function () {
+    triggerOuterButton(['copy', 'sao chép', 'liên kết', 'link']);
+    navigator.clipboard?.writeText(window.location.href);
+    this.textContent = '✅ Đã copy link';
+    setTimeout(() => { this.textContent = '🔗 Copy link'; }, 1800);
   });
 
-  document.getElementById('menuDownloadQrBtn').addEventListener('click', async function () {
-    const existingQrBtn = document.querySelector('#downloadQrBtn, .download-qr-btn, [data-action="download-qr"]');
-    if (existingQrBtn) {
-      existingQrBtn.click();
-      return;
-    }
-    this.textContent = '⏳ Đang tạo QR...';
-    try {
-      const qrApi = 'https://qrserver.com' + encodeURIComponent(window.location.href);
-      const res = await fetch(qrApi);
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'ma-qr-ky-niem.png';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      this.textContent = '✅ Đã tải QR!';
-    } catch {
-      window.open('https://qrserver.com' + encodeURIComponent(window.location.href), '_blank');
-      this.textContent = '📱 Tải mã QR';
-    }
-    setTimeout(() => { this.textContent = '📱 Tải mã QR'; }, 2000);
+  document.getElementById('menuDownloadQrBtn').addEventListener('click', () => {
+    triggerOuterButton(['qr', 'mã qr']);
   });
 
-  // 6. Tự động gom thanh 13 Giao diện & 20 Bảng màu vào bên trong Menu
+  // Gom thanh 13 giao diện vào Menu
   function syncWidgetsIntoMenu() {
     updateMenuMusicLabel();
-
     const skinsSlot = document.getElementById('menuSkinsSlot');
     const skinsSec = document.getElementById('menuSkinsSection');
     const oldSkinBar = document.querySelector('.skin-switcher-bar');
@@ -2463,13 +2435,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     if (skinsSec) {
       skinsSec.style.display = (oldSkinBar && oldSkinBar.children.length > 0) ? 'block' : 'none';
     }
-
-    const colorsSlot = document.getElementById('menuColorsSlot');
-    const oldPalette = document.querySelector('.palette-panel, .color-palette-panel, #palettePanel, .theme-palette-list');
-    if (oldPalette && colorsSlot && !colorsSlot.contains(oldPalette)) {
-      colorsSlot.appendChild(oldPalette);
-    }
   }
 
-  setInterval(syncWidgetsIntoMenu, 700);
+  setInterval(syncWidgetsIntoMenu, 600);
 })();
