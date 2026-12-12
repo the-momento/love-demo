@@ -21,6 +21,230 @@
   </script>
 </head>
 <body>
+  <!-- Màn hình chờ 3 giây chào mừng ngày lễ & chống nháy khung trống -->
+<style>
+  #holidaySplash {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: #fff9f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+  }
+  #holidaySplash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .hs-card {
+    width: 100%;
+    max-width: 340px;
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 18px 18px 22px;
+    box-shadow: 0 18px 45px rgba(180, 110, 90, 0.14);
+    border: 1px solid rgba(226, 150, 125, 0.25);
+    animation: hsPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .hs-img-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f6e7e1;
+    margin-bottom: 16px;
+  }
+  .hs-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    animation: hsZoom 3.4s ease-out forwards;
+  }
+  .hs-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d96b43;
+    background: #fff0ea;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .hs-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 21px;
+    font-weight: 700;
+    color: #2c1e1a;
+    margin: 0 0 6px;
+    line-height: 1.3;
+  }
+  .hs-slogan {
+    font-size: 13.5px;
+    color: #6e5852;
+    margin: 0 0 16px;
+    line-height: 1.45;
+  }
+  .hs-bar {
+    width: 100%;
+    height: 4px;
+    background: #f3e4de;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hs-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f28b66, #d96b43);
+    border-radius: 999px;
+    animation: hsLoad 3s linear forwards;
+  }
+  @keyframes hsPop {
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes hsZoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.07); }
+  }
+  @keyframes hsLoad {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
+</style>
+
+<div id="holidaySplash" aria-live="polite">
+  <div class="hs-card">
+    <div class="hs-img-wrap">
+      <img id="hsImg" src="holidays/default.jpg" alt="Greeting" onerror="this.onerror=null;this.src='holidays/default.jpg';" />
+    </div>
+    <span class="hs-badge" id="hsBadge">Little Moments, Bigger Love</span>
+    <h2 class="hs-title" id="hsTitle">Lưu giữ kỷ niệm</h2>
+    <p class="hs-slogan" id="hsSlogan">Lưu giữ từng khoảnh khắc yêu thương</p>
+    <div class="hs-bar"><div class="hs-bar-fill"></div></div>
+  </div>
+</div>
+<script>
+(function initHolidaySplash() {
+  // Bộ quy đổi Dương lịch -> Âm lịch Việt Nam (GMT+7) tự động vĩnh viễn
+  function jdFromDate(dd, mm, yy) {
+    var a = Math.floor((14 - mm) / 12), y = yy + 4800 - a, m = mm + 12 * a - 3;
+    var jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+    return jd < 2299161 ? dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083 : jd;
+  }
+  function getNewMoonDay(k, tz) {
+    var T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
+    var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M) - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr) + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr)) + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    var deltat = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3 : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return Math.floor(Jd1 + C1 - deltat + 0.5 + tz / 24);
+  }
+  function getSunLongitude(jdn, tz) {
+    var T = (jdn - 2451545.5 - tz / 24) / 36525, T2 = T * T, dr = Math.PI / 180;
+    var M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    var L = (L0 + DL) * dr;
+    L = L - Math.PI * 2 * Math.floor(L / (Math.PI * 2));
+    return Math.floor(L / Math.PI * 6);
+  }
+  function getLunarMonth11(yy, tz) {
+    var off = jdFromDate(31, 12, yy) - 2415021, k = Math.floor(off / 29.530588853), nm = getNewMoonDay(k, tz);
+    return getSunLongitude(nm, tz) >= 9 ? getNewMoonDay(k - 1, tz) : nm;
+  }
+  function getLeapMonthOffset(a11, tz) {
+    var k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5), last = 0, i = 1, arc = getSunLongitude(getNewMoonDay(k + i, tz), tz);
+    do { last = arc; i++; arc = getSunLongitude(getNewMoonDay(k + i, tz), tz); } while (arc !== last && i < 14);
+    return i - 1;
+  }
+  function toLunar(dd, mm, yy) {
+    var tz = 7, dayNumber = jdFromDate(dd, mm, yy), k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+    var monthStart = getNewMoonDay(k + 1, tz);
+    if (monthStart > dayNumber) monthStart = getNewMoonDay(k, tz);
+    var a11 = getLunarMonth11(yy, tz), b11 = a11, lunarYear;
+    if (a11 >= monthStart) { lunarYear = yy; a11 = getLunarMonth11(yy - 1, tz); }
+    else { lunarYear = yy + 1; b11 = getLunarMonth11(yy + 1, tz); }
+    var lunarDay = dayNumber - monthStart + 1, diff = Math.floor((monthStart - a11) / 29), lunarMonth = diff + 11;
+    if (b11 - a11 > 365) {
+      var leapMonthDiff = getLeapMonthOffset(a11, tz);
+      if (diff >= leapMonthDiff) lunarMonth = diff + 10;
+    }
+    if (lunarMonth > 12) lunarMonth -= 12;
+    return { d: lunarDay, m: lunarMonth };
+  }
+
+  // Danh sách 18 dịp lễ khớp với 20 file ảnh trong thư mục holidays/
+  var tetImg = Math.random() < 0.5 ? 'tet-nguyen-dan.jpg' : 'tet-nguyen-dan1.jpg';
+  var events = [
+    // Âm lịch (tự tính hàng năm, hiển thị trước 3 ngày - sau 2 ngày, riêng Tết từ 25 Chạp đến Mùng 5)
+    { type: 'lunar', m: 1, d: 1, before: 5, after: 4, badge: 'Tết Nguyên Đán', title: 'Chúc Mừng Năm Mới', slogan: 'Chúc Mừng Năm Mới — An khang thịnh vượng', img: tetImg },
+    { type: 'lunar', m: 7, d: 15, before: 3, after: 2, badge: '15/07 Âm Lịch', title: 'Lễ Vu Lan Báo Hiếu', slogan: 'Mùa Vu Lan — Trọn vẹn chữ hiếu', img: 'le-vu-lan.jpg' },
+    { type: 'lunar', m: 8, d: 15, before: 3, after: 2, badge: '15/08 Âm Lịch', title: 'Tết Trung Thu', slogan: 'Đêm hội trăng rằm, sum vầy ấm áp', img: 'trung-thu.jpg' },
+    // Dương lịch (hiển thị trước 3 ngày - sau 2 ngày)
+    { type: 'solar', m: 1, d: 1, before: 3, after: 2, badge: '01 / 01', title: 'Happy New Year', slogan: 'Wishing you a year full of love and peace', img: 'tet-duong-lich.jpg' },
+    { type: 'solar', m: 2, d: 14, before: 3, after: 2, badge: '14 / 02', title: "Valentine's Day", slogan: 'Every moment with you is pure love', img: 'valentine.jpg' },
+    { type: 'solar', m: 3, d: 8, before: 3, after: 2, badge: '08 / 03', title: "International Women's Day", slogan: 'Celebrating the beauty and grace of women', img: 'quoc-te-phu-nu.jpg' },
+    { type: 'solar', m: 3, d: 20, before: 3, after: 2, badge: '20 / 03', title: 'International Day of Happiness', slogan: 'Happiness lives in the little memories', img: 'quoc-te-hanh-phuc.jpg' },
+    { type: 'solar', m: 4, d: 30, before: 3, after: 2, badge: '30 / 04', title: 'Ngày Giải phóng miền Nam', slogan: 'Tự hào non sông trọn vẹn hòa bình', img: 'giai-phong-30-4.jpg' },
+    { type: 'solar', m: 5, d: 1, before: 2, after: 2, badge: '01 / 05', title: "International Workers' Day", slogan: 'Honoring hard work and peaceful moments', img: 'quoc-te-lao-dong.jpg' },
+    { type: 'solar', m: 5, d: 19, before: 3, after: 2, badge: '19 / 05', title: 'Ngày sinh Chủ tịch Hồ Chí Minh', slogan: 'Đời đời nhớ ơn Bác Hồ kính yêu', img: 'sinh-nhat-bac.jpg' },
+    { type: 'solar', m: 6, d: 1, before: 3, after: 2, badge: '01 / 06', title: "International Children's Day", slogan: 'Keep shining with pure joy and laughter', img: 'quoc-te-thieu-nhi.jpg' },
+    { type: 'solar', m: 6, d: 28, before: 3, after: 2, badge: '28 / 06', title: 'Ngày Gia đình Việt Nam', slogan: 'Gia đình là bình yên để trở về', img: 'gia-dinh-vn.jpg' },
+    { type: 'solar', m: 7, d: 27, before: 3, after: 2, badge: '27 / 07', title: 'Ngày Thương binh - Liệt sĩ', slogan: 'Uống nước nhớ nguồn, đời đời tri ân', img: 'thuong-binh-liet-si.jpg' },
+    { type: 'solar', m: 9, d: 2, before: 3, after: 2, badge: '02 / 09', title: 'Quốc khánh Việt Nam', slogan: 'Tự hào Việt Nam — Độc lập, Tự do', img: 'quoc-khanh-2-9.jpg' },
+    { type: 'solar', m: 10, d: 20, before: 3, after: 2, badge: '20 / 10', title: 'Ngày Phụ nữ Việt Nam', slogan: 'Gửi ngàn yêu thương đến phái đẹp', img: 'phu-nu-vn-20-10.jpg' },
+    { type: 'solar', m: 11, d: 20, before: 3, after: 2, badge: '20 / 11', title: 'Ngày Nhà giáo Việt Nam', slogan: 'Tôn sư trọng đạo — Tri ân thầy cô', img: 'nha-giao-20-11.jpg' },
+    { type: 'solar', m: 11, d: 24, before: 3, after: 2, badge: '24 / 11', title: 'Ngày Văn hóa Việt Nam', slogan: 'Văn hóa soi đường, bản sắc ngàn năm', img: 'ngay-van-hoa-vn.jpg' },
+    { type: 'solar', m: 12, d: 25, before: 3, after: 2, badge: '25 / 12', title: 'Merry Christmas', slogan: 'Warm wishes for a peaceful, joyful Christmas', img: 'giang-sinh.jpg' }
+  ];
+
+  // Kiểm tra trong cửa sổ [hôm nay - after .. hôm nay + before] xem có ngày lễ nào khớp không
+  var now = new Date();
+  var matched = null;
+  for (var i = 0; i < events.length; i++) {
+    var ev = events[i];
+    for (var offset = -ev.before; offset <= ev.after; offset++) {
+      var checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      if (ev.type === 'solar') {
+        if (checkDate.getMonth() + 1 === ev.m && checkDate.getDate() === ev.d) { matched = ev; break; }
+      } else {
+        var lu = toLunar(checkDate.getDate(), checkDate.getMonth() + 1, checkDate.getFullYear());
+        if (lu.m === ev.m && lu.d === ev.d) { matched = ev; break; }
+      }
+    }
+    if (matched) break;
+  }
+
+  if (matched) {
+    document.getElementById('hsImg').src = 'holidays/' + matched.img;
+    document.getElementById('hsBadge').textContent = matched.badge;
+    document.getElementById('hsTitle').textContent = matched.title;
+    document.getElementById('hsSlogan').textContent = matched.slogan;
+  }
+
+  // Đóng màn hình chờ sau đúng 3 giây
+  setTimeout(function () {
+    var splash = document.getElementById('holidaySplash');
+    if (splash) {
+      splash.classList.add('hide');
+      setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 650);
+    }
+  }, 3000);
+})();
+</script>
+
    <script>if(location.search.indexOf('id=')>-1)document.body.classList.add('loading-room');</script>
   <div id="custom-bg-layer"></div>
   <!-- Trang bìa khóa cuộn phong cách tối giản -->
