@@ -1931,12 +1931,16 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
-    /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
+       /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
     function syncActionPinFields() {
       const oldExtraToggle = document.getElementById('guestPostToggleWrap');
       if (oldExtraToggle) oldExtraToggle.remove();
 
       const savedActionPin = sessionStorage.getItem(ACTION_SESSION_KEY) || '';
+      const postForm = document.getElementById('tab-post');
+      const isGuestOpen = Boolean(
+        postForm && postForm.textContent.includes('Lưu bút mở:')
+      );
 
       pinIds.forEach(function (id) {
         const inp = document.getElementById(id);
@@ -1951,12 +1955,16 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           inp.value = savedActionPin;
           if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
           if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
+        } else if (id === 'postPinInput' && isGuestOpen) {
+          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+          if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
         } else {
           if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
           if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
         }
       });
     }
+
 
     let pendingActionPin = '';
     let pendingShouldSave = false;
@@ -2013,10 +2021,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       syncActionPinFields();
     }, 350);
 
-    document.addEventListener('click', function (e) {
-      if (e.target.closest('.admin-fab, .modal-tab')) {
-        setTimeout(syncActionPinFields, 60);
-      }
+    
     }, true);
   } catch (err) {
     console.warn('PinSystem init skipped:', err);
