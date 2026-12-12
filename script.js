@@ -1931,7 +1931,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
-       /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
+    /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
     function syncActionPinFields() {
       const oldExtraToggle = document.getElementById('guestPostToggleWrap');
       if (oldExtraToggle) oldExtraToggle.remove();
@@ -1964,7 +1964,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         }
       });
     }
-
 
     let pendingActionPin = '';
     let pendingShouldSave = false;
@@ -2021,10 +2020,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       syncActionPinFields();
     }, 350);
 
-    
+    document.addEventListener('click', function (e) {
+      const btn = e.target.closest('button, .admin-fab, .modal-tab');
+      if (btn) {
+        setTimeout(syncActionPinFields, 80);
+        setTimeout(syncActionPinFields, 350);
+      }
     }, true);
   } catch (err) {
     console.warn('PinSystem init skipped:', err);
   }
 })();
-
