@@ -2731,9 +2731,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       coverEl.innerHTML = formatHighlightTitle(t1);
     }
 
-    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
+       const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
+    const purpose = cfg.purpose || 'love';
     const tier = cfg.tier || 'basic';
-    const finalHeroText = (t2 && t2.trim()) ? t2.trim() : (DEFAULT_HERO_TITLES[tier] || '');
+    const defaultHero = (purpose === 'love') ? (DEFAULT_HERO_TITLES[tier] || '') : '';
+    const finalHeroText = (t2 && t2.trim()) ? t2.trim() : defaultHero;
 
     const heroEl =
       document.querySelector('.hero-title, .timeline-title, .main-title, .header-title') ||
