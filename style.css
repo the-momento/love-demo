@@ -2195,13 +2195,20 @@ transform: translateY(-50%) scale(0.86);
 }
 }
 /* =========================================================
-   MENU ĐIỀU KHIỂN XỔ XUỐNG TRÊN TOPBAR (NỀN ĐẶC & KHÔNG CẮT Ô)
+   MENU ĐIỀU KHIỂN XỔ XUỐNG TRÊN TOPBAR (ẨN NÚT RỜI BÊN NGOÀI)
    ========================================================= */
+
+/* Ẩn nút Hạt bay & Âm thanh rời ở giữa topbar (đã đưa vào Menu) */
+#topbar > button:not(.topbar-menu-btn),
+#topbar #musicButton {
+  display: none !important;
+}
+
 .topbar-menu-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
-  margin-left: 8px;
+  margin-left: auto;
 }
 
 .topbar-menu-btn {
@@ -2226,7 +2233,7 @@ transform: translateY(-50%) scale(0.86);
   right: 0;
   width: 350px;
   max-width: calc(100vw - 24px);
-  max-height: 80vh;
+  max-height: 82vh;
   overflow-y: auto;
   padding: 16px;
   border-radius: 20px;
@@ -2286,6 +2293,7 @@ transform: translateY(-50%) scale(0.86);
   font-weight: 600;
   cursor: pointer;
   text-align: center;
+  transition: all 0.2s ease;
 }
 
 .td-action-btn:hover {
@@ -2293,7 +2301,13 @@ transform: translateY(-50%) scale(0.86);
   background: var(--th-card-bot);
 }
 
-/* Gỡ bỏ khung bo tròn viên thuốc cũ để 13 nút giao diện hiện đầy đủ, sắc nét */
+.td-action-btn.is-active {
+  border-color: var(--th-accent);
+  background: var(--th-card-bot);
+  color: var(--th-accent);
+}
+
+/* 13 Giao diện hiển thị lưới 2 cột vuông vức, không cắt góc */
 .td-skins-grid .skin-switcher-bar {
   position: static !important;
   inset: auto !important;
@@ -2328,4 +2342,33 @@ transform: translateY(-50%) scale(0.86);
   background: var(--th-accent) !important;
   color: #ffffff !important;
   border-color: var(--th-accent) !important;
+}
+
+/* Đưa 20 ô màu vào bên trong Menu và ẩn nút tròn bật/tắt bảng màu */
+.migrated-palette-wrap {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 100% !important;
+}
+
+.migrated-palette-wrap > button:first-child {
+  display: none !important;
+}
+
+.migrated-palette-wrap > div {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding: 4px 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
