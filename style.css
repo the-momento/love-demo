@@ -1355,278 +1355,124 @@ body.loading-room.room-ready #cover .cover-inner {
   }
 }
 /* =========================================================
-   4 FORMAT BỐ CỤC ĐA DẠNG (KẾT HỢP CHÉO VỚI 10 SKIN & 20 MÀU)
-   - classic: Dòng thời gian gốc (giữ nguyên mặc định)
-   - gallery: Triển lãm nghệ thuật (cảm hứng victoriagee.es)
-   - grid: Bảng ảnh vuông (cảm hứng spencergabor.work)
-   - magazine: Tạp chí kỷ niệm (cảm hứng dazed100.dazed.me)
+   BỔ SUNG 3 GIAO DIỆN ĐỘC BẢN MỚI (MẪU 11 ĐẾN MẪU 13)
    ========================================================= */
 
-/* Quy tắc chung cho 3 Format mới: bỏ đường kẻ trục dọc và chấm tròn ở giữa */
-body[data-format="gallery"] .timeline::before,
-body[data-format="grid"] .timeline::before,
-body[data-format="magazine"] .timeline::before,
-body[data-format="gallery"] .memory-card::before,
-body[data-format="grid"] .memory-card::before,
-body[data-format="magazine"] .memory-card::before {
-  display: none !important;
+/* --- MẪU 11: GALLERY (TRIỂN LÃM NGHỆ THUẬT) --- */
+body[data-skin="gallery"] {
+  --th-bg: #faf9f6;
+  --th-surface: rgba(250, 249, 246, 0.94);
+  --th-card-top: #ffffff;
+  --th-card-bot: #f2efe9;
+  --th-text: #181818;
+  --th-muted: #7a7670;
+  --th-accent: #9e6b55;
+  --th-border: #e5e0d8;
 }
-
-body[data-format="gallery"] .memory-date-tag,
-body[data-format="gallery"] .memory-card:nth-child(even) .memory-date-tag,
-body[data-format="grid"] .memory-date-tag,
-body[data-format="grid"] .memory-card:nth-child(even) .memory-date-tag,
-body[data-format="magazine"] .memory-date-tag,
-body[data-format="magazine"] .memory-card:nth-child(even) .memory-date-tag {
-  position: static !important;
-  right: auto !important;
-  left: auto !important;
-  display: inline-block;
-}
-
-/* ---------------------------------------------------------
-   FORMAT 2: TRIỂN LÃM NGHỆ THUẬT (gallery — victoriagee.es)
-   Không gian thoáng rộng, khung ảnh lớn nhỏ sắp đặt tự do
-   --------------------------------------------------------- */
-body[data-format="gallery"] .timeline {
-  display: grid !important;
-  grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-  gap: 56px 28px !important;
-  max-width: 1120px !important;
-  padding: 20px 32px 110px !important;
+body[data-skin="gallery"] .timeline {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 64px 28px;
+  max-width: 1120px;
+  padding: 24px 32px 110px;
   align-items: start;
 }
-
-body[data-format="gallery"] .memory-card,
-body[data-format="gallery"] .memory-card:nth-child(even) {
-  width: 100% !important;
-  margin: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  display: flex;
-  flex-direction: column;
+body[data-skin="gallery"] .timeline::before,
+body[data-skin="gallery"] .memory-card::before { display: none !important; }
+body[data-skin="gallery"] .memory-card,
+body[data-skin="gallery"] .memory-card:nth-child(even) {
+  width: 100%; margin: 0; background: transparent; border: none; box-shadow: none; padding: 0; border-radius: 0;
+  display: flex; flex-direction: column;
 }
-
-/* Nhịp điệu sắp đặt bất đối xứng như phòng tranh */
-body[data-format="gallery"] .memory-card:nth-child(3n + 1) {
-  grid-column: 1 / span 7;
+body[data-skin="gallery"] .memory-card:nth-child(3n + 1) { grid-column: 1 / span 7; }
+body[data-skin="gallery"] .memory-card:nth-child(3n + 2) { grid-column: 8 / span 5; margin-top: 76px; }
+body[data-skin="gallery"] .memory-card:nth-child(3n) { grid-column: 3 / span 8; }
+body[data-skin="gallery"] .memory-media-grid img,
+body[data-skin="gallery"] .memory-media-grid video { max-height: 580px; border-radius: 4px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.08); }
+body[data-skin="gallery"] .memory-date-tag,
+body[data-skin="gallery"] .memory-card:nth-child(even) .memory-date-tag {
+  order: 2; position: static; align-self: flex-start; background: transparent; border: none; padding: 0;
+  margin-top: 14px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
 }
-body[data-format="gallery"] .memory-card:nth-child(3n + 2) {
-  grid-column: 8 / span 5;
-  margin-top: 72px !important;
-}
-body[data-format="gallery"] .memory-card:nth-child(3n) {
-  grid-column: 3 / span 8;
-}
-
-body[data-format="gallery"] .memory-media-grid img,
-body[data-format="gallery"] .memory-media-grid video {
-  max-height: 580px;
-  border-radius: 6px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.1);
-}
-
-body[data-format="gallery"] .memory-date-tag {
-  order: 2;
-  align-self: flex-start;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  margin-top: 14px;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--th-accent);
-}
-
-body[data-format="gallery"] .memory-caption {
-  order: 3;
-  border-top: none !important;
-  padding-top: 4px;
-  margin-top: 4px;
-  font-size: 20px;
-  color: var(--th-text);
-}
-
+body[data-skin="gallery"] .memory-caption { order: 3; border-top: none; padding-top: 4px; margin-top: 4px; font-size: 20px; }
 @media (max-width: 768px) {
-  body[data-format="gallery"] .timeline {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 48px !important;
-    padding: 10px 18px 90px !important;
-  }
-  body[data-format="gallery"] .memory-card:nth-child(3n + 2) {
-    margin-top: 0 !important;
-  }
+  body[data-skin="gallery"] .timeline { display: flex; flex-direction: column; gap: 48px; padding: 10px 16px 90px; }
+  body[data-skin="gallery"] .memory-card:nth-child(3n + 2) { margin-top: 0; }
 }
 
-/* ---------------------------------------------------------
-   FORMAT 3: BẢNG ẢNH VUÔNG (grid — spencergabor.work)
-   Lưới 3 cột vuông vức vui tươi, bo góc mềm, nhìn được nhiều ảnh
-   --------------------------------------------------------- */
-body[data-format="grid"] .timeline {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 20px !important;
-  max-width: 1060px !important;
-  padding: 10px 24px 110px !important;
+/* --- MẪU 12: SQUARE (BẢNG ẢNH VUÔNG) --- */
+body[data-skin="square"] {
+  --th-bg: #f6f7fb;
+  --th-surface: rgba(246, 247, 251, 0.94);
+  --th-card-top: #ffffff;
+  --th-card-bot: #ebeef7;
+  --th-text: #1c2033;
+  --th-muted: #6e758f;
+  --th-accent: #4b6bfb;
+  --th-border: #dfe4f2;
 }
-
-body[data-format="grid"] .memory-card,
-body[data-format="grid"] .memory-card:nth-child(even) {
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 12px !important;
-  border-radius: 22px !important;
-  background: var(--th-card-top) !important;
-  border: 1.5px solid var(--th-border) !important;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.05) !important;
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+body[data-skin="square"] .timeline {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1040px; padding: 12px 24px 110px;
 }
-
-body[data-format="grid"] .memory-card:hover {
-  transform: translateY(-4px) !important;
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.09) !important;
+body[data-skin="square"] .timeline::before,
+body[data-skin="square"] .memory-card::before { display: none !important; }
+body[data-skin="square"] .memory-card,
+body[data-skin="square"] .memory-card:nth-child(even) {
+  width: 100%; margin: 0; padding: 10px; border-radius: 22px; border: 1.5px solid var(--th-border);
+  box-shadow: 0 8px 22px rgba(28, 32, 51, 0.05); display: flex; flex-direction: column;
 }
-
-body[data-format="grid"] .memory-media-grid img,
-body[data-format="grid"] .memory-media-grid video,
-body[data-format="grid"] .story-card {
-  aspect-ratio: 1 / 1;
-  height: auto !important;
-  max-height: none !important;
-  border-radius: 15px !important;
-  object-fit: cover;
+body[data-skin="square"] .memory-media-grid img,
+body[data-skin="square"] .memory-media-grid video,
+body[data-skin="square"] .story-card { aspect-ratio: 1 / 1; height: auto !important; max-height: none !important; border-radius: 15px; object-fit: cover; }
+body[data-skin="square"] .memory-date-tag,
+body[data-skin="square"] .memory-card:nth-child(even) .memory-date-tag {
+  order: 2; position: static; align-self: flex-start; margin-top: 10px; font-size: 11px; padding: 3px 10px; background: var(--th-card-bot);
 }
-
-body[data-format="grid"] .memory-date-tag {
-  order: 2;
-  align-self: flex-start;
-  margin-top: 10px;
-  font-size: 11px;
-  padding: 3px 10px;
-  background: var(--th-card-bot);
+body[data-skin="square"] .memory-caption {
+  order: 3; font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 1.45; margin-top: 8px; padding-top: 8px;
 }
-
-body[data-format="grid"] .memory-caption {
-  order: 3;
-  font-family: var(--font-sans) !important;
-  font-size: 14px !important;
-  font-weight: 500;
-  line-height: 1.45;
-  margin-top: 8px;
-  padding-top: 8px;
-}
-
 @media (max-width: 768px) {
-  body[data-format="grid"] .timeline {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
-    padding: 8px 12px 90px !important;
-  }
-  body[data-format="grid"] .memory-card,
-  body[data-format="grid"] .memory-card:nth-child(even) {
-    padding: 8px !important;
-    border-radius: 16px !important;
-  }
+  body[data-skin="square"] .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 8px 10px 90px; }
+  body[data-skin="square"] .memory-card,
+  body[data-skin="square"] .memory-card:nth-child(even) { padding: 8px !important; border-radius: 16px; }
 }
 
-/* ---------------------------------------------------------
-   FORMAT 4: TẠP CHÍ KỶ NIỆM (magazine — dazed100.dazed.me)
-   Đánh số chương lớn (01, 02...), bố cục biên tập báo chí cao cấp
-   --------------------------------------------------------- */
-body[data-format="magazine"] .timeline {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 54px !important;
-  max-width: 960px !important;
-  padding: 12px 24px 110px !important;
+/* --- MẪU 13: MAGAZINE (TẠP CHÍ SỐ) --- */
+body[data-skin="magazine"] {
+  --th-bg: #f5f2eb;
+  --th-surface: rgba(245, 242, 235, 0.94);
+  --th-card-top: #ffffff;
+  --th-card-bot: #eae4d7;
+  --th-text: #141414;
+  --th-muted: #66635c;
+  --th-accent: #c83e2b;
+  --th-border: #141414;
 }
-
-body[data-format="magazine"] .memory-card,
-body[data-format="magazine"] .memory-card:nth-child(even) {
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 28px !important;
-  border-radius: 4px !important;
-  background: var(--th-card-top) !important;
-  border-top: 2px solid var(--th-text) !important;
-  border-bottom: 1px solid var(--th-border) !important;
-  border-left: none !important;
-  border-right: none !important;
-  box-shadow: none !important;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 28px;
-  align-items: center;
+body[data-skin="magazine"] .timeline { display: flex; flex-direction: column; gap: 54px; max-width: 960px; padding: 12px 24px 110px; }
+body[data-skin="magazine"] .timeline::before,
+body[data-skin="magazine"] .memory-card::before { display: none !important; }
+body[data-skin="magazine"] .memory-card,
+body[data-skin="magazine"] .memory-card:nth-child(even) {
+  width: 100%; margin: 0; padding: 28px; border-radius: 2px; border-top: 2px solid var(--th-text);
+  border-bottom: 1px solid rgba(20, 20, 20, 0.2); border-left: none; border-right: none; box-shadow: none;
+  display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center;
 }
-
-body[data-format="magazine"] .memory-card:nth-child(even) .memory-media-grid,
-body[data-format="magazine"] .memory-card:nth-child(even) .story-carousel-wrapper {
-  order: 2;
+body[data-skin="magazine"] .memory-card:nth-child(even) .memory-media-grid,
+body[data-skin="magazine"] .memory-card:nth-child(even) .story-carousel-wrapper { order: 2; }
+body[data-skin="magazine"] .memory-card::after {
+  content: attr(data-chapter); position: absolute; top: 16px; right: 22px; font-family: var(--font-serif);
+  font-size: clamp(44px, 6vw, 68px); font-weight: 700; line-height: 1; color: var(--th-accent); opacity: 0.22; pointer-events: none;
 }
-
-/* Số thứ tự chương 01, 02, 03... kiểu Dazed100 */
-body[data-format="magazine"] .memory-card::after {
-  content: attr(data-chapter);
-  position: absolute;
-  top: 18px;
-  right: 24px;
-  font-family: var(--font-serif);
-  font-size: clamp(44px, 6vw, 68px);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--th-accent);
-  opacity: 0.22;
-  pointer-events: none;
+body[data-skin="magazine"] .memory-date-tag,
+body[data-skin="magazine"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static; align-self: start; justify-self: start; border-radius: 0; background: var(--th-text);
+  color: var(--th-bg); border: none; font-size: 11px; letter-spacing: 0.14em; padding: 5px 12px;
 }
-
-body[data-format="magazine"] .memory-date-tag {
-  grid-column: 2;
-  align-self: start;
-  justify-self: start;
-  border-radius: 0 !important;
-  background: var(--th-text) !important;
-  color: var(--th-bg) !important;
-  border: none !important;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  padding: 5px 12px;
-}
-
-body[data-format="magazine"] .memory-card:nth-child(even) .memory-date-tag {
-  grid-column: 1;
-}
-
-body[data-format="magazine"] .memory-caption {
-  border-top: none !important;
-  padding-top: 0 !important;
-  margin-top: 12px !important;
-  font-size: clamp(22px, 2.8vw, 28px) !important;
-  font-weight: 700 !important;
-  line-height: 1.32 !important;
-}
-
+body[data-skin="magazine"] .memory-caption { border-top: none; padding-top: 0; margin-top: 12px; font-size: clamp(22px, 2.8vw, 28px); font-weight: 700; line-height: 1.32; }
 @media (max-width: 768px) {
-  body[data-format="magazine"] .timeline {
-    padding: 8px 14px 90px !important;
-    gap: 36px !important;
-  }
-  body[data-format="magazine"] .memory-card,
-  body[data-format="magazine"] .memory-card:nth-child(even) {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    padding: 18px 14px !important;
-    gap: 14px !important;
-  }
-  body[data-format="magazine"] .memory-card:nth-child(even) .memory-media-grid,
-  body[data-format="magazine"] .memory-card:nth-child(even) .story-carousel-wrapper {
-    order: 0;
-  }
+  body[data-skin="magazine"] .timeline { padding: 8px 12px 90px; gap: 36px; }
+  body[data-skin="magazine"] .memory-card,
+  body[data-skin="magazine"] .memory-card:nth-child(even) { display: flex; flex-direction: column; align-items: stretch; padding: 18px 12px !important; gap: 14px; }
+  body[data-skin="magazine"] .memory-card:nth-child(even) .memory-media-grid,
+  body[data-skin="magazine"] .memory-card:nth-child(even) .story-carousel-wrapper { order: 0; }
 }
