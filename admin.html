@@ -218,32 +218,48 @@
                 '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
               '</div>' +
             '</div>' +
-            '<div class="room-controls">' +
-              '<select class="mode-select" title="Chuyển đổi hành trình không mất ảnh">' +
-                '<option value="love:basic"' + (modeVal === 'love:basic' ? ' selected' : '') + '>♥ Tình yêu</option>' +
-                '<option value="friends:basic"' + (modeVal === 'friends:basic' ? ' selected' : '') + '>✦ Bạn bè</option>' +
-                '<option value="family:married"' + (modeVal === 'family:married' ? ' selected' : '') + '>⌂ Tổ ấm nhỏ</option>' +
-                '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
-                '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
-              '</select>' +
-              '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 10 giao diện">' +
-                '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 10 giao diện' +
-              '</label>' +
-              '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
-                '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
-              '</label>' +
-            '</div>';
-          card.querySelector('.mode-select').addEventListener('change', async function () {
-            const parts = this.value.split(':');
-            this.disabled = true;
-            try {
-              await db.collection('rooms').doc(room.id).update({ purpose: parts[0], tier: parts[1] });
-            } catch (err) {
-              alert('Lỗi đổi hành trình: ' + err.message);
-            } finally {
-              this.disabled = false;
-            }
-          });
+                     '<div class="room-controls">' +
+            '<select class="mode-select" title="Chuyển đổi hành trình không mất ảnh">' +
+              '<option value="love:basic"' + (modeVal === 'love:basic' ? ' selected' : '') + '>♥ Tình yêu</option>' +
+              '<option value="friends:basic"' + (modeVal === 'friends:basic' ? ' selected' : '') + '>✦ Bạn bè</option>' +
+              '<option value="family:married"' + (modeVal === 'family:married' ? ' selected' : '') + '>⌂ Tổ ấm nhỏ</option>' +
+              '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
+              '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
+            '</select>' +
+            '<select class="format-select mode-select" title="Chọn 1 trong 4 bố cục trang">' +
+              '<option value="classic"' + ((room.layoutFormat || 'classic') === 'classic' ? ' selected' : '') + '>☰ Dòng Thời Gian</option>' +
+              '<option value="gallery"' + (room.layoutFormat === 'gallery' ? ' selected' : '') + '>❖ Triển Lãm Nghệ Thuật</option>' +
+              '<option value="grid"' + (room.layoutFormat === 'grid' ? ' selected' : '') + '>⊞ Bảng Ảnh Vuông</option>' +
+              '<option value="magazine"' + (room.layoutFormat === 'magazine' ? ' selected' : '') + '>◈ Tạp Chí Kỷ Niệm</option>' +
+            '</select>' +
+            '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 10 giao diện">' +
+              '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 10 giao diện' +
+            '</label>' +
+            '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
+              '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
+            '</label>' +
+          '</div>';
+        card.querySelector('.mode-select').addEventListener('change', async function () {
+          const parts = this.value.split(':');
+          this.disabled = true;
+          try {
+            await db.collection('rooms').doc(room.id).update({ purpose: parts[0], tier: parts[1] });
+          } catch (err) {
+            alert('Lỗi đổi hành trình: ' + err.message);
+          } finally {
+            this.disabled = false;
+          }
+        });
+        card.querySelector('.format-select').addEventListener('change', async function () {
+          this.disabled = true;
+          try {
+            await db.collection('rooms').doc(room.id).update({ layoutFormat: this.value });
+          } catch (err) {
+            alert('Lỗi đổi bố cục: ' + err.message);
+          } finally {
+            this.disabled = false;
+          }
+        });
 
           const toggles = card.querySelectorAll('.hq-toggle');
           card.querySelector('.skin-chk').addEventListener('change', async function () {
