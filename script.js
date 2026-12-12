@@ -2303,3 +2303,173 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
   setInterval(updateTracker, 800);
 })();
+// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (GOM TOÀN BỘ CÔNG CỤ) ===
+(function initUnifiedTopbarMenu() {
+  const topbar = document.getElementById('topbar');
+  if (!topbar) return;
+
+  // 1. Tạo nút mở Menu trên thanh topbar
+  const menuWrap = document.createElement('div');
+  menuWrap.className = 'topbar-menu-wrap';
+  menuWrap.innerHTML =
+    '<button type="button" class="topbar-menu-btn" id="unifiedMenuBtn" aria-expanded="false" title="Mở bảng điều khiển">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
+      '<span>Menu</span>' +
+    '</button>' +
+    '<div class="topbar-dropdown" id="unifiedMenuDropdown">' +
+      '<div class="td-section">' +
+        '<div class="td-label">Quản lý kỷ niệm</div>' +
+        '<div class="td-row-2">' +
+          '<button type="button" class="td-action-btn" id="menuAddMemBtn">＋ Thêm kỷ niệm</button>' +
+          '<button type="button" class="td-action-btn" id="menuSettingsBtn">⚙ Cài đặt</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="td-section">' +
+        '<div class="td-label">Trải nghiệm & Hiệu ứng</div>' +
+        '<div class="td-row-2">' +
+          '<button type="button" class="td-action-btn" id="menuMusicToggleBtn">🔇 Tắt/Bật nhạc</button>' +
+          '<button type="button" class="td-action-btn" id="menuParticleToggleBtn">✨ Hạt bay: Bật</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="td-section">' +
+        '<div class="td-label">Chia sẻ trang kỷ niệm</div>' +
+        '<div class="td-row-2">' +
+          '<button type="button" class="td-action-btn" id="menuCopyLinkBtn">🔗 Copy link</button>' +
+          '<button type="button" class="td-action-btn" id="menuDownloadQrBtn">📱 Tải mã QR</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="td-section" id="menuSkinsSection">' +
+        '<div class="td-label">13 Giao diện độc bản</div>' +
+        '<div class="td-skins-grid" id="menuSkinsSlot"></div>' +
+      '</div>' +
+      '<div class="td-section" id="menuColorsSection">' +
+        '<div class="td-label">20 Bảng màu</div>' +
+        '<div class="td-colors-grid" id="menuColorsSlot"></div>' +
+      '</div>' +
+    '</div>';
+
+  topbar.appendChild(menuWrap);
+
+  const menuBtn = document.getElementById('unifiedMenuBtn');
+  const dropdown = document.getElementById('unifiedMenuDropdown');
+
+  // Đóng / Mở menu khi click
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dropdown.classList.toggle('is-open');
+    menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    syncWidgetsIntoMenu();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menuWrap.contains(e.target)) {
+      dropdown.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // 2. Nối nút "+ Thêm kỷ niệm" & "⚙ Cài đặt" trong menu với nút gốc bên ngoài
+  document.getElementById('menuAddMemBtn').addEventListener('click', () => {
+    dropdown.classList.remove('is-open');
+    const extAdd = document.querySelector('#addMemoryBtn, .add-memory-btn, [data-action="add-memory"], .fab-add');
+    if (extAdd) extAdd.click();
+  });
+
+  document.getElementById('menuSettingsBtn').addEventListener('click', () => {
+    dropdown.classList.remove('is-open');
+    const extSet = document.querySelector('#settingsBtn, .settings-btn, [data-action="settings"], .fab-settings');
+    if (extSet) extSet.click();
+  });
+
+  // 3. Nối nút Âm thanh với nút nhạc chính trên topbar
+  const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
+  const mainMusicBtn = document.getElementById('musicButton');
+  function updateMenuMusicLabel() {
+    const audio = document.getElementById('bgMusic');
+    const isPlaying = audio && !audio.paused;
+    menuMusicBtn.textContent = isPlaying ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+  }
+  menuMusicBtn.addEventListener('click', () => {
+    if (mainMusicBtn) mainMusicBtn.click();
+    setTimeout(updateMenuMusicLabel, 80);
+  });
+
+  // 4. Bật / Tắt hiệu ứng hạt bay toàn trang
+  const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
+  let particlesEnabled = localStorage.getItem('lm_particles_off') !== '1';
+  function applyParticleState() {
+    document.body.classList.toggle('particles-disabled', !particlesEnabled);
+    menuParticleBtn.textContent = particlesEnabled ? '✨ Hạt bay: Bật' : '🚫 Hạt bay: Tắt';
+  }
+  applyParticleState();
+  menuParticleBtn.addEventListener('click', () => {
+    particlesEnabled = !particlesEnabled;
+    localStorage.setItem('lm_particles_off', particlesEnabled ? '0' : '1');
+    applyParticleState();
+  });
+
+  // 5. Copy Link & Tải QR (kết nối nút có sẵn hoặc tự tạo QR chuẩn nếu chưa mở hộp thoại)
+  document.getElementById('menuCopyLinkBtn').addEventListener('click', async function () {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.textContent = '✅ Đã copy link!';
+    } catch {
+      const inp = document.createElement('input');
+      inp.value = url;
+      document.body.appendChild(inp);
+      inp.select();
+      document.execCommand('copy');
+      inp.remove();
+      this.textContent = '✅ Đã copy link!';
+    }
+    setTimeout(() => { this.textContent = '🔗 Copy link'; }, 2000);
+  });
+
+  document.getElementById('menuDownloadQrBtn').addEventListener('click', async function () {
+    const existingQrBtn = document.querySelector('#downloadQrBtn, .download-qr-btn, [data-action="download-qr"]');
+    if (existingQrBtn) {
+      existingQrBtn.click();
+      return;
+    }
+    this.textContent = '⏳ Đang tạo QR...';
+    try {
+      const qrApi = 'https://qrserver.com' + encodeURIComponent(window.location.href);
+      const res = await fetch(qrApi);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ma-qr-ky-niem.png';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      this.textContent = '✅ Đã tải QR!';
+    } catch {
+      window.open('https://qrserver.com' + encodeURIComponent(window.location.href), '_blank');
+      this.textContent = '📱 Tải mã QR';
+    }
+    setTimeout(() => { this.textContent = '📱 Tải mã QR'; }, 2000);
+  });
+
+  // 6. Tự động gom thanh 13 Giao diện & 20 Bảng màu vào bên trong Menu
+  function syncWidgetsIntoMenu() {
+    updateMenuMusicLabel();
+
+    const skinsSlot = document.getElementById('menuSkinsSlot');
+    const skinsSec = document.getElementById('menuSkinsSection');
+    const oldSkinBar = document.querySelector('.skin-switcher-bar');
+    if (oldSkinBar && skinsSlot && !skinsSlot.contains(oldSkinBar)) {
+      skinsSlot.appendChild(oldSkinBar);
+    }
+    if (skinsSec) {
+      skinsSec.style.display = (oldSkinBar && oldSkinBar.children.length > 0) ? 'block' : 'none';
+    }
+
+    const colorsSlot = document.getElementById('menuColorsSlot');
+    const oldPalette = document.querySelector('.palette-panel, .color-palette-panel, #palettePanel, .theme-palette-list');
+    if (oldPalette && colorsSlot && !colorsSlot.contains(oldPalette)) {
+      colorsSlot.appendChild(oldPalette);
+    }
+  }
+
+  setInterval(syncWidgetsIntoMenu, 700);
+})();
