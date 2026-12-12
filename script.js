@@ -2477,3 +2477,15 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   setInterval(syncOuterControls, 400);
 })();
+// === THÊM DÒNG CHỮ "LIÊN HỆ ADMIN" Ở DƯỚI CÙNG MENU ===
+(function addAdminContactFooterToMenu() {
+  const dropdown = document.getElementById('unifiedMenuDropdown');
+  if (!dropdown || document.getElementById('menuAdminContactFooter')) return;
+
+  const footer = document.createElement('div');
+  footer.id = 'menuAdminContactFooter';
+  footer.className = 'td-admin-contact';
+  // Sau này muốn gắn link chỉ cần đổi <span> thành <a href="LINK_CUA_BAN" target="_blank">Liên hệ admin</a>
+  footer.innerHTML = '<span>Liên hệ admin</span>';
+  dropdown.appendChild(footer);
+})();
