@@ -2229,3 +2229,77 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }, 450);
   } catch (err) { console.warn(err); }
 })();
+// === THANH ĐỊNH VỊ DÒNG THỜI GIAN MINI CHO 7 GIAO DIỆN ĐẶC BIỆT ===
+(function initMiniTimelineTracker() {
+  
+  const ALLOWED_SKINS = [
+    'minimal', 'vibrant', 'polaroid', 'cinema', 'pastel',
+    'newspaper', 'sunset', 'botanical', 'royal', 'grid',
+    'gallery', 'square', 'magazine'
+  ];
+
+  const tracker = document.createElement('aside');
+  tracker.id = 'miniTimelineTracker';
+  tracker.className = 'mini-timeline-tracker';
+  tracker.setAttribute('aria-hidden', 'true');
+  tracker.innerHTML =
+    '<div class="mtt-chapter" id="mttChapter">01</div>' +
+    '<div class="mtt-track">' +
+      '<div class="mtt-fill" id="mttFill"></div>' +
+      '<div class="mtt-thumb" id="mttThumb"></div>' +
+    '</div>' +
+    '<div class="mtt-total" id="mttTotal">01</div>';
+  document.body.appendChild(tracker);
+
+  const fillEl = document.getElementById('mttFill');
+  const thumbEl = document.getElementById('mttThumb');
+  const chapterEl = document.getElementById('mttChapter');
+  const totalEl = document.getElementById('mttTotal');
+
+  function updateTracker() {
+    const skin = document.body.getAttribute('data-skin') || 'minimal';
+    const timelineEl = document.getElementById('timeline');
+    if (!timelineEl || !ALLOWED_SKINS.includes(skin)) {
+      tracker.classList.remove('is-visible');
+      return;
+    }
+
+    const rect = timelineEl.getBoundingClientRect();
+    const viewH = window.innerHeight;
+    const inTimeline = rect.top < viewH * 0.72 && rect.bottom > viewH * 0.25;
+
+    if (!inTimeline) {
+      tracker.classList.remove('is-visible');
+      return;
+    }
+
+    tracker.classList.add('is-visible');
+
+    // Tính % tiến độ cuộn qua vùng #timeline
+    const totalScrollable = Math.max(1, rect.height - viewH * 0.45);
+    const scrolled = Math.min(totalScrollable, Math.max(0, viewH * 0.35 - rect.top));
+    const pct = Math.round((scrolled / totalScrollable) * 100);
+
+    fillEl.style.height = pct + '%';
+    thumbEl.style.top = pct + '%';
+
+    // Xác định thẻ kỷ niệm đang nằm ở tầm mắt để nhảy số chương
+    const cards = timelineEl.querySelectorAll('.memory-card');
+    if (cards.length > 0) {
+      totalEl.textContent = String(cards.length).padStart(2, '0');
+      let activeIdx = 0;
+      const focusLine = viewH * 0.45;
+      cards.forEach((card, idx) => {
+        if (card.getBoundingClientRect().top <= focusLine) activeIdx = idx;
+      });
+      chapterEl.textContent = String(activeIdx + 1).padStart(2, '0');
+    }
+  }
+
+  window.addEventListener('scroll', updateTracker, { passive: true });
+  window.addEventListener('resize', updateTracker, { passive: true });
+
+  const observer = new MutationObserver(updateTracker);
+  observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
+  setInterval(updateTracker, 800);
+})();
