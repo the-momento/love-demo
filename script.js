@@ -1836,4 +1836,190 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === TÁCH BẠCH 2 LỚP MẬT
+/* === TÁCH BẠCH 2 LỚP MẬT KHẨU AN TOÀN (TRANG BÌA & QUẢN TRỊ BÊN TRONG) === */
+(function initTwoLayerPinSystem() {
+  try {
+    const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
+    if (roomId === 'default') return;
+
+    const COVER_SAVED_PIN_KEY = 'momento_cover_saved_pin_' + roomId;
+    const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;
+    const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
+    let coverVerifiedForClick = false;
+
+    /* --- LỚP 1: MẬT KHẨU MỞ TRANG BÌA --- */
+    function setupCoverGate() {
+      const coverEl = document.getElementById('cover');
+      const openBtn = document.getElementById('openButton');
+      if (!coverEl || !openBtn || document.getElementById('coverPinGate')) return;
+
+      const savedCoverPin = localStorage.getItem(COVER_SAVED_PIN_KEY) || '';
+      const hasSavedCover = Boolean(savedCoverPin);
+
+      const gateBox = document.createElement('div');
+      gateBox.id = 'coverPinGate';
+      gateBox.style.cssText = 'margin:14px auto 0;max-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;';
+      gateBox.innerHTML =
+        '<input type="password" id="coverPinInput" value="' + savedCoverPin.replace(/"/g, '&quot;') + '" placeholder="Nhập mật khẩu để mở..." style="width:100%;padding:9px 12px;border:1px solid var(--th-border);border-radius:999px;text-align:center;font:inherit;font-size:13px;background:var(--th-card-top);color:var(--th-text);" />' +
+        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--th-muted);cursor:pointer;user-select:none;">' +
+          '<input type="checkbox" id="coverRememberChk"' + (hasSavedCover ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập trang bìa' +
+        '</label>' +
+        '<div id="coverPinErr" style="font-size:12px;color:#c93b3b;min-height:16px;"></div>';
+
+      openBtn.parentNode.insertBefore(gateBox, openBtn);
+
+      const coverPinInput = document.getElementById('coverPinInput');
+      const coverRememberChk = document.getElementById('coverRememberChk');
+      const errEl = document.getElementById('coverPinErr');
+
+      coverRememberChk.addEventListener('change', function () {
+        if (!this.checked) localStorage.removeItem(COVER_SAVED_PIN_KEY);
+      });
+
+      openBtn.addEventListener('click', async function (e) {
+        if (coverVerifiedForClick) {
+          coverVerifiedForClick = false;
+          return;
+        }
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const entered = (coverPinInput.value || '').trim();
+        errEl.textContent = '';
+
+        let realPin = '';
+        if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin) {
+          realPin = String(currentRoomConfig.adminPin).trim();
+        } else if (typeof firebase !== 'undefined' && firebase.firestore) {
+          errEl.textContent = '⏳ Đang kiểm tra...';
+          try {
+            const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
+            if (snap.exists && snap.data().adminPin) {
+              realPin = String(snap.data().adminPin).trim();
+            }
+          } catch (err) {
+            errEl.textContent = '⚠️ Lỗi mạng, bấm lại nhé!';
+            return;
+          }
+        }
+
+        if (realPin && entered !== realPin) {
+          errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
+          coverPinInput.value = '';
+          coverPinInput.focus();
+          return;
+        }
+
+        errEl.textContent = '';
+        if (coverRememberChk.checked && entered) {
+          localStorage.setItem(COVER_SAVED_PIN_KEY, entered);
+        } else {
+          localStorage.removeItem(COVER_SAVED_PIN_KEY);
+          coverPinInput.value = '';
+        }
+
+        coverVerifiedForClick = true;
+        openBtn.click();
+      }, true);
+
+      coverPinInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          openBtn.click();
+        }
+      });
+    }
+
+    /* --- LỚP 2: MẬT KHẨU THÊM / SỬA / XÓA BÊN TRONG --- */
+    function syncActionPinFields() {
+      const oldExtraToggle = document.getElementById('guestPostToggleWrap');
+      if (oldExtraToggle) oldExtraToggle.remove();
+
+      const savedActionPin = sessionStorage.getItem(ACTION_SESSION_KEY) || '';
+
+      pinIds.forEach(function (id) {
+        const inp = document.getElementById(id);
+        if (!inp) return;
+        const form = inp.closest('form');
+        if (!form) return;
+
+        const pinGroup = inp.closest('.pin-group');
+        const remGroup = form.querySelector('.remember-group');
+
+        if (savedActionPin) {
+          inp.value = savedActionPin;
+          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+          if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
+        } else {
+          if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
+          if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
+        }
+      });
+    }
+
+    let pendingActionPin = '';
+    let pendingShouldSave = false;
+
+    document.addEventListener('submit', function (e) {
+      const form = e.target;
+      if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
+      const inp = form.querySelector('input[type="password"]');
+      const chk = form.querySelector('.remember-pin-chk');
+      pendingActionPin = inp ? inp.value.trim() : '';
+      pendingShouldSave = Boolean(chk && chk.checked);
+    }, true);
+
+    const statusObserver = new MutationObserver(function () {
+      const msgEl = document.getElementById('modalStatusMsg');
+      if (!msgEl) return;
+      const txt = msgEl.textContent.toLowerCase();
+
+      if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
+        pendingActionPin = '';
+        pendingShouldSave = false;
+        sessionStorage.removeItem(ACTION_SESSION_KEY);
+        pinIds.forEach(function (id) {
+          const inp = document.getElementById(id);
+          if (inp) inp.value = '';
+        });
+        syncActionPinFields();
+      } else if (pendingActionPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
+        if (pendingShouldSave) {
+          sessionStorage.setItem(ACTION_SESSION_KEY, pendingActionPin);
+        } else {
+          sessionStorage.removeItem(ACTION_SESSION_KEY);
+          pinIds.forEach(function (id) {
+            const inp = document.getElementById(id);
+            if (inp) inp.value = '';
+          });
+        }
+        pendingActionPin = '';
+        pendingShouldSave = false;
+        syncActionPinFields();
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupCoverGate);
+    } else {
+      setupCoverGate();
+    }
+
+    setTimeout(function () {
+      setupCoverGate();
+      const msgEl = document.getElementById('modalStatusMsg');
+      if (msgEl) statusObserver.observe(msgEl, { childList: true, characterData: true, subtree: true });
+      syncActionPinFields();
+    }, 350);
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.admin-fab, .modal-tab')) {
+        setTimeout(syncActionPinFields, 60);
+      }
+    }, true);
+  } catch (err) {
+    console.warn('PinSystem init skipped:', err);
+  }
+})();
+
