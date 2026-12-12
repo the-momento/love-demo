@@ -2734,9 +2734,10 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
     if (t2 && t2.trim()) {
       heroEl.innerHTML = formatUserTypedTitle(t2.trim());
-    } else if (purpose === 'love' && DEFAULT_HERO_HTML[tier]) {
+        } else if (purpose !== 'friends' && DEFAULT_HERO_HTML[tier]) {
       heroEl.innerHTML = DEFAULT_HERO_HTML[tier];
     }
+
   }
 
   setInterval(() => {
