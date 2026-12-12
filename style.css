@@ -2198,9 +2198,12 @@ transform: translateY(-50%) scale(0.86);
    MENU ĐIỀU KHIỂN XỔ XUỐNG TRÊN TOPBAR (ẨN NÚT RỜI BÊN NGOÀI)
    ========================================================= */
 
-/* Ẩn nút Hạt bay & Âm thanh rời ở giữa topbar (đã đưa vào Menu) */
-#topbar > button:not(.topbar-menu-btn),
-#topbar #musicButton {
+/* Ẩn cụm Hạt bay + Âm thanh trên topbar và nút tròn 20 màu ở góc dưới phải */
+.topbar-controls,
+#musicButton,
+.ambient-toggle-btn,
+.theme-widget,
+#themeToggleBtn {
   display: none !important;
 }
 
@@ -2296,18 +2299,14 @@ transform: translateY(-50%) scale(0.86);
   transition: all 0.2s ease;
 }
 
-.td-action-btn:hover {
-  border-color: var(--th-accent);
-  background: var(--th-card-bot);
-}
-
+.td-action-btn:hover,
 .td-action-btn.is-active {
   border-color: var(--th-accent);
   background: var(--th-card-bot);
   color: var(--th-accent);
 }
 
-/* 13 Giao diện hiển thị lưới 2 cột vuông vức, không cắt góc */
+/* 13 Giao diện hiển thị lưới 2 cột vuông vức */
 .td-skins-grid .skin-switcher-bar {
   position: static !important;
   inset: auto !important;
@@ -2344,31 +2343,36 @@ transform: translateY(-50%) scale(0.86);
   border-color: var(--th-accent) !important;
 }
 
-/* Đưa 20 ô màu vào bên trong Menu và ẩn nút tròn bật/tắt bảng màu */
-.migrated-palette-wrap {
-  position: static !important;
-  inset: auto !important;
-  transform: none !important;
-  width: 100% !important;
-}
-
-.migrated-palette-wrap > button:first-child {
-  display: none !important;
-}
-
-.migrated-palette-wrap > div {
+/* Hiển thị trọn vẹn #themePanel (20 ô màu + tên màu) bên trong Menu */
+.td-colors-grid #themePanel {
   position: static !important;
   inset: auto !important;
   transform: none !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  display: grid !important;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-  gap: 8px !important;
   width: 100% !important;
-  padding: 4px 0 !important;
+  padding: 0 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+}
+
+.td-colors-grid .theme-panel-header {
+  display: none !important;
+}
+
+.td-colors-grid .theme-swatches {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  justify-items: center;
+  padding: 4px 0 8px !important;
+}
+
+.td-colors-grid .theme-name-label {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--th-accent);
 }
