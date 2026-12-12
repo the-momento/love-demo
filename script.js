@@ -1836,20 +1836,20 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === PHẦN 1: KHÓA MẬT KHẨU TRANG BÌA & TRẠNG THÁI LƯU MẬT KHẨU QUẢN TRỊ === */
-(function initPinCoverAndNotice() {
+/* === PHẦN 1: KHÓA TRANG BÌA & QUẢN TRỊ TÁCH BIỆT === */
+(function initPinCoverAndAdmin() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
     if (roomId === 'default') return;
 
-    const COVER_SAVED_PIN_KEY = 'momento_cover_saved_pin_' + roomId;
-    const ACTION_SESSION_KEY = 'momento_strict_action_pin_' + roomId;
+    const COVER_SAVED_KEY = 'momento_cover_saved_pin_' + roomId;
+    const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + roomId;
     const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
     let coverVerified = false;
 
     try {
       Object.keys(sessionStorage).forEach(function (k) {
-        if (k !== ACTION_SESSION_KEY && (k.includes(roomId) || k.toLowerCase().includes('pin'))) {
+        if (k !== ADMIN_SESSION_KEY && (k.includes(roomId) || k.toLowerCase().includes('pin'))) {
           sessionStorage.removeItem(k);
         }
       });
@@ -1869,7 +1869,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const openBtn = document.getElementById('openButton');
       if (!coverEl || !openBtn || document.getElementById('coverPinGate')) return;
 
-      const savedPin = localStorage.getItem(COVER_SAVED_PIN_KEY) || '';
+      const savedPin = localStorage.getItem(COVER_SAVED_KEY) || '';
       const gateBox = document.createElement('div');
       gateBox.id = 'coverPinGate';
       gateBox.style.cssText = 'margin:14px auto 0;max-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;';
@@ -1887,7 +1887,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       const errEl = document.getElementById('coverPinErr');
 
       remChk.addEventListener('change', function () {
-        if (!this.checked) localStorage.removeItem(COVER_SAVED_PIN_KEY);
+        if (!this.checked) localStorage.removeItem(COVER_SAVED_KEY);
       });
 
       openBtn.addEventListener('click', async function (e) {
@@ -1918,8 +1918,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         }
 
         errEl.textContent = '';
-        if (remChk.checked && entered) localStorage.setItem(COVER_SAVED_PIN_KEY, entered);
-        else { localStorage.removeItem(COVER_SAVED_PIN_KEY); pinInp.value = ''; }
+        if (remChk.checked && entered) localStorage.setItem(COVER_SAVED_KEY, entered);
+        else { localStorage.removeItem(COVER_SAVED_KEY); pinInp.value = ''; }
 
         coverVerified = true;
         openBtn.click();
@@ -1930,14 +1930,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
-    function clearSavedPin() {
-      sessionStorage.removeItem(ACTION_SESSION_KEY);
+    function clearAdminPin() {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
       pinIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
-      syncPinFields();
+      syncAdminFields();
     }
 
-    function syncPinFields() {
-      const saved = sessionStorage.getItem(ACTION_SESSION_KEY) || '';
+    function syncAdminFields() {
+      const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
       const guestOpen = isGuestOpenMode();
 
       pinIds.forEach(function (id) {
@@ -1949,8 +1949,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         const remGroup = form.querySelector('.remember-group');
         let notice = form.querySelector('.saved-pin-notice');
 
-        if (saved) {
-          inp.value = saved;
+        if (savedAdmin) {
+          inp.value = savedAdmin;
           if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
           if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
           if (!notice) {
@@ -1962,7 +1962,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
             if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor.nextSibling);
             else form.appendChild(notice);
             notice.querySelector('.keep-saved-pin-chk').addEventListener('change', function () {
-              if (!this.checked) clearSavedPin();
+              if (!this.checked) clearAdminPin();
             });
           } else {
             notice.style.setProperty('display', 'flex', 'important');
@@ -1972,6 +1972,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         } else {
           if (inp.value) inp.value = '';
           if (notice) notice.style.setProperty('display', 'none', 'important');
+          // Chỉ duy nhất tab + Thêm bài được ẩn PIN khi Mở cho bạn bè; Nhạc/Ngày/Nền luôn hiện PIN
           if (id === 'postPinInput' && guestOpen) {
             if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
             if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
@@ -1983,14 +1984,53 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
-    let pendingPin = '', shouldSave = false;
-    document.addEventListener('submit', function (e) {
+    let pendingPin = '', shouldSave = false, bypassSystemCheck = false;
+
+    // Ép kiểm tra mật khẩu quản trị ở 3 tab Nhạc / Ngày / Nền ngay cả khi đang bật Mở cho bạn bè
+    document.addEventListener('submit', async function (e) {
       const form = e.target;
       if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
+      if (bypassSystemCheck) { bypassSystemCheck = false; return; }
+
       const inp = form.querySelector('input[type="password"]');
       const chk = form.querySelector('.remember-pin-chk');
-      pendingPin = inp ? inp.value.trim() : '';
-      shouldSave = Boolean(sessionStorage.getItem(ACTION_SESSION_KEY)) || Boolean(chk && chk.checked);
+      const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+      const entered = savedAdmin || (inp ? inp.value.trim() : '');
+
+      if (form.matches('#tab-music, #tab-date, #tab-bg')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const msgEl = document.getElementById('modalStatusMsg');
+        let realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin)
+          ? String(currentRoomConfig.adminPin).trim() : '';
+
+        if (!realPin && typeof firebase !== 'undefined' && firebase.firestore) {
+          try {
+            const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
+            if (snap.exists && snap.data().adminPin) realPin = String(snap.data().adminPin).trim();
+          } catch (err) {}
+        }
+
+        if (realPin && entered !== realPin) {
+          if (msgEl) {
+            msgEl.textContent = entered ? '❌ Sai mật khẩu quản trị!' : '⚠️ Vui lòng nhập mật khẩu quản trị!';
+            msgEl.style.color = '#c93b3b';
+          }
+          clearAdminPin();
+          return;
+        }
+
+        if (inp) inp.value = entered;
+        pendingPin = entered;
+        shouldSave = Boolean(savedAdmin) || Boolean(chk && chk.checked);
+        bypassSystemCheck = true;
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        return;
+      }
+
+      pendingPin = entered;
+      shouldSave = Boolean(savedAdmin) || Boolean(chk && chk.checked);
     }, true);
 
     const obs = new MutationObserver(function () {
@@ -1998,36 +2038,45 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       if (!msgEl) return;
       const txt = msgEl.textContent.toLowerCase();
       if (txt.includes('sai') || txt.includes('không đúng') || txt.includes('lỗi')) {
-        pendingPin = ''; shouldSave = false; clearSavedPin();
+        pendingPin = ''; shouldSave = false; clearAdminPin();
       } else if (pendingPin && (txt.includes('thành công') || txt.includes('đã đăng') || txt.includes('đã lưu') || txt.includes('hoàn tất'))) {
-        if (shouldSave) sessionStorage.setItem(ACTION_SESSION_KEY, pendingPin);
-        else clearSavedPin();
-        pendingPin = ''; shouldSave = false; syncPinFields();
-      }
-    });
-
-    setTimeout(function () {
-      setupCoverGate();
-      const msgEl = document.getElementById('modalStatusMsg');
-      if (msgEl) obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
-      syncPinFields();
-    }, 350);
-
-    document.addEventListener('click', function (e) {
-      if (e.target.closest('button, .admin-fab, .modal-tab')) {
-        setTimeout(syncPinFields, 80);
-        setTimeout(syncPinFields, 350);
-      }
-    }, true);
-  } catch (err) { console.warn(err); }
+        if (shouldSave) sessionStorage.setItem(ADMIN_SESSION_KEY, pendingPin);
+        else clearAdminPin();
+pendingPin = ''; shouldSave = false; syncAdminFields();
+}
+});
+setTimeout(function () {
+setupCoverGate();
+const msgEl = document.getElementById('modalStatusMsg');
+if (msgEl) obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
+syncAdminFields();
+}, 350);
+document.addEventListener('click', function (e) {
+const btn = e.target.closest('button, .admin-fab, .modal-tab');
+if (btn) {
+// Bấm nút Mở cho bạn bè / Khóa lại -> không tự động lưu quyền quản trị
+if (btn.textContent && (btn.textContent.includes('Mở cho bạn') || btn.textContent.includes('Khóa lại'))) {
+sessionStorage.removeItem(ADMIN_SESSION_KEY);
+}
+setTimeout(syncAdminFields, 80);
+setTimeout(syncAdminFields, 350);
+}
+}, true);
+} catch (err) { console.warn(err); }
 })();
-/* === PHẦN 2: PHÂN QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA BÀI CŨ === */
-(function initGuestPermissions() {
+---
+
+#### Phần 2: Giới hạn quyền Bạn bè (Chỉ thêm bài & xóa đúng bài mình vừa đăng, khóa tuyệt đối ảnh cũ & ảnh người khác)
+Ngay dưới **Phần 1**, bạn xuống dòng và dán tiếp **Phần 2** này vào rồi bấm **Commit changes**:
+
+
+/* === PHẦN 2: QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA TUYỆT ĐỐI ẢNH CŨ === */
+(function initStrictGuestBoundary() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
     if (roomId === 'default') return;
 
-    const ACTION_SESSION_KEY = 'momento_strict_action_pin_' + roomId;
+    const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + roomId;
     const GUEST_OWN_KEY = 'momento_guest_own_posts_' + roomId;
     let awaitingNewPost = false;
 
@@ -2055,7 +2104,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
 
     function applyCardGuards() {
-      const isAdmin = Boolean(sessionStorage.getItem(ACTION_SESSION_KEY));
+      const isAdmin = Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY));
       const guestOpen = isGuestOpen();
       const ownIds = getOwnIds();
 
@@ -2071,9 +2120,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           delBtns.forEach(function (b) { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
           editBtns.forEach(function (b) { b.style.removeProperty('display'); });
         } else if (isOwn) {
+          // Bạn bè chỉ được xóa bài chính mình vừa đăng, ẩn nút Sửa
           delBtns.forEach(function (b) { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
           editBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); });
         } else if (guestOpen) {
+          // Ảnh cũ của chủ web & ảnh của bạn khác -> ẩn hoàn toàn nút Xóa & Sửa
           delBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); b.dataset.guestAllowed = 'false'; });
           editBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); });
         } else {
@@ -2084,7 +2135,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
 
     document.addEventListener('submit', function (e) {
-      if (e.target && e.target.id === 'tab-post' && isGuestOpen() && !sessionStorage.getItem(ACTION_SESSION_KEY)) {
+      if (e.target && e.target.id === 'tab-post' && isGuestOpen() && !sessionStorage.getItem(ADMIN_SESSION_KEY)) {
         awaitingNewPost = true;
       }
     }, true);
@@ -2103,10 +2154,10 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
     document.addEventListener('click', async function (e) {
       const delBtn = e.target.closest('.btn-delete-post, .delete-btn, [data-action="delete"], button[title*="Xóa"]');
-      if (delBtn && delBtn.dataset.guestAllowed === 'true' && !sessionStorage.getItem(ACTION_SESSION_KEY) && isGuestOpen()) {
+      if (delBtn && !sessionStorage.getItem(ADMIN_SESSION_KEY) && isGuestOpen()) {
         const card = delBtn.closest('[data-id], .memory-card, .timeline-item, article');
         const postId = card ? (card.getAttribute('data-id') || card.dataset.postId || '') : '';
-        if (postId && getOwnIds().includes(postId)) {
+        if (delBtn.dataset.guestAllowed === 'true' && postId && getOwnIds().includes(postId)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           if (confirm('Bạn muốn xóa kỷ niệm bạn vừa đăng này?')) {
@@ -2116,6 +2167,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
               alert('Không thể xóa bài viết lúc này, thử lại nhé!');
             }
           }
+          return;
+        } else {
+          // Chặn cứng nếu cố bấm vào bài cũ của chủ web
+          e.preventDefault();
+          e.stopImmediatePropagation();
           return;
         }
       }
