@@ -1836,13 +1836,33 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   }
   setTimeout(show, 800);
 })();
-/* === PHẦN 1: KHÓA MẬT KHẨU TRANG BÌA === */
-(function initCoverGateOnly() {
+/* === PHẦN 1: KHÓA MẬT KHẨU TRANG BÌA ĐỒNG NHẤT 3 LOẠI PHÒNG === */
+(function initCoverGateUnified() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
     if (roomId === 'default') return;
     const COVER_SAVED_KEY = 'momento_cover_saved_pin_' + roomId;
     let coverVerified = false;
+    let cachedRoomData = null;
+
+    function isFriendRoom(data) {
+      const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
+      const t = String((cfg && (cfg.template || cfg.type || cfg.themeType || cfg.category)) || '').toLowerCase();
+      return t.includes('friend') || t.includes('ban') || t.includes('bạn');
+    }
+
+    function isGuestOpenActive(data) {
+      const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
+      if (!isFriendRoom(cfg)) return false;
+      const postForm = document.getElementById('tab-post');
+      return Boolean((cfg && cfg.allowGuestPost) || window.allowGuestPost || (postForm && postForm.textContent.includes('Lưu bút mở:')));
+    }
+
+    function updateCoverGateVisibility(data) {
+      const gateBox = document.getElementById('coverPinGate');
+      if (!gateBox) return;
+      gateBox.style.display = isGuestOpenActive(data) ? 'none' : 'flex';
+    }
 
     function setupCoverGate() {
       const coverEl = document.getElementById('cover');
@@ -1861,6 +1881,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         '<div id="coverPinErr" style="font-size:12px;color:#c93b3b;min-height:16px;"></div>';
 
       openBtn.parentNode.insertBefore(gateBox, openBtn);
+      updateCoverGateVisibility(cachedRoomData);
+
       const pinInp = document.getElementById('coverPinInput');
       const remChk = document.getElementById('coverRememberChk');
       const errEl = document.getElementById('coverPinErr');
@@ -1874,17 +1896,26 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         e.preventDefault();
         e.stopImmediatePropagation();
 
-        const entered = (pinInp.value || '').trim();
-        let realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin)
-          ? String(currentRoomConfig.adminPin).trim() : '';
-
-        if (!realPin && typeof firebase !== 'undefined' && firebase.firestore) {
+        // Nạp dữ liệu phòng mới nhất để kiểm tra chính xác loại phòng & trạng thái Mở cho bạn bè
+        if (!cachedRoomData && typeof firebase !== 'undefined' && firebase.firestore) {
           errEl.textContent = '⏳ Đang kiểm tra...';
           try {
             const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
-            if (snap.exists && snap.data().adminPin) realPin = String(snap.data().adminPin).trim();
+            if (snap.exists) cachedRoomData = snap.data();
           } catch (err) { errEl.textContent = '⚠️ Lỗi mạng, bấm lại nhé!'; return; }
         }
+
+        // Nếu là phòng Bạn bè VÀ đang bật Mở cho bạn bè -> mở thẳng không cần hỏi mật khẩu trang bìa
+        if (isGuestOpenActive(cachedRoomData)) {
+          errEl.textContent = '';
+          coverVerified = true;
+          openBtn.click();
+          return;
+        }
+
+        const entered = (pinInp.value || '').trim();
+        const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
+        const realPin = (cfg && cfg.adminPin) ? String(cfg.adminPin).trim() : '';
 
         if (realPin && entered !== realPin) {
           errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
@@ -1903,16 +1934,26 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
+    if (typeof firebase !== 'undefined' && firebase.firestore) {
+      firebase.firestore().collection('rooms').doc(roomId).onSnapshot(function (snap) {
+        if (snap.exists) {
+          cachedRoomData = snap.data();
+          updateCoverGateVisibility(cachedRoomData);
+        }
+      });
+    }
+
     setTimeout(setupCoverGate, 300);
   } catch (err) { console.warn(err); }
 })();
-/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ TÁCH BIỆT & THÔNG BÁO ĐÃ LƯU === */
-(function initAdminPinSystem() {
+/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ ĐỒNG NHẤT & ẨN NÚT BẠN BÈ Ở TÌNH YÊU/GIA ĐÌNH === */
+(function initUnifiedAdminPin() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
     if (roomId === 'default') return;
     const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + roomId;
     const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
+    let cachedRoomData = null;
 
     try {
       Object.keys(sessionStorage).forEach(function (k) {
@@ -1920,9 +1961,16 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     } catch (e) {}
 
+    function isFriendRoom() {
+      const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
+      const t = String((cfg && (cfg.template || cfg.type || cfg.themeType || cfg.category)) || '').toLowerCase();
+      return t.includes('friend') || t.includes('ban') || t.includes('bạn');
+    }
+
     function isGuestOpenMode() {
+      if (!isFriendRoom()) return false;
       const postForm = document.getElementById('tab-post');
-      return Boolean((postForm && postForm.textContent.includes('Lưu bút mở:')) || window.allowGuestPost || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
+      return Boolean((postForm && postForm.textContent.includes('Lưu bút mở:')) || window.allowGuestPost || (cachedRoomData && cachedRoomData.allowGuestPost) || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
     }
 
     function clearAdminPin() {
@@ -1933,7 +1981,19 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
     function syncAdminFields() {
       const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+      const friendMode = isFriendRoom();
       const guestOpen = isGuestOpenMode();
+
+      // Ẩn khung nút Mở cho bạn bè nếu là phòng Tình yêu hoặc Gia đình
+      const postForm = document.getElementById('tab-post');
+      if (postForm && cachedRoomData) {
+        postForm.querySelectorAll('div').forEach(function (div) {
+          const txt = div.textContent || '';
+          if (txt.includes('Mở cho bạn') || txt.includes('Lưu bút mở:') || txt.includes('Đang khóa: Chỉ chủ phòng')) {
+            div.style.setProperty('display', friendMode ? 'flex' : 'none', 'important');
+          }
+        });
+      }
 
       pinIds.forEach(function (id) {
         const inp = document.getElementById(id);
@@ -1994,7 +2054,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         e.preventDefault();
         e.stopImmediatePropagation();
         const msgEl = document.getElementById('modalStatusMsg');
-        let realPin = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.adminPin) ? String(currentRoomConfig.adminPin).trim() : '';
+        const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
+        let realPin = (cfg && cfg.adminPin) ? String(cfg.adminPin).trim() : '';
         if (!realPin && typeof firebase !== 'undefined' && firebase.firestore) {
           try {
             const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
@@ -2030,6 +2091,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       }
     });
 
+    if (typeof firebase !== 'undefined' && firebase.firestore) {
+      firebase.firestore().collection('rooms').doc(roomId).onSnapshot(function (snap) {
+        if (snap.exists) { cachedRoomData = snap.data(); syncAdminFields(); }
+      });
+    }
+
     setTimeout(function () {
       const msgEl = document.getElementById('modalStatusMsg');
       if (msgEl) obs.observe(msgEl, { childList: true, characterData: true, subtree: true });
@@ -2046,53 +2113,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }, true);
   } catch (err) { console.warn(err); }
 })();
-/* === ẨN NÚT MỞ CHO BẠN BÈ Ở PHÒNG TÌNH YÊU & GIA ĐÌNH === */
-(function enforceFamilyLoveLock() {
-  try {
-    const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-    if (roomId === 'default') return;
-
-    let cachedType = '';
-
-    function isFriendRoom(cfg) {
-      const t = String((cfg && (cfg.template || cfg.type || cfg.themeType || cfg.category)) || cachedType || '').toLowerCase();
-      if (!t) return true; // Mặc định giữ nguyên nếu chưa xác định
-      return t.includes('friend') || t.includes('ban') || t.includes('bạn');
-    }
-
-    function hideGuestToggleIfNotFriend(cfg) {
-      if (isFriendRoom(cfg)) return;
-      window.allowGuestPost = false;
-      const postForm = document.getElementById('tab-post');
-      if (!postForm) return;
-      postForm.querySelectorAll('div, label, button').forEach(function (el) {
-        const txt = el.textContent || '';
-        if (txt.includes('Mở cho bạn') || txt.includes('Lưu bút mở') || txt.includes('Đang khóa: Chỉ chủ phòng')) {
-          const box = el.closest('div') || el;
-          if (box && box.id !== 'tab-post') box.style.setProperty('display', 'none', 'important');
-        }
-      });
-    }
-
-    if (typeof firebase !== 'undefined' && firebase.firestore) {
-      firebase.firestore().collection('rooms').doc(roomId).get().then(function (snap) {
-        if (snap.exists) {
-          const data = snap.data();
-          cachedType = String(data.template || data.type || data.themeType || data.category || '');
-          hideGuestToggleIfNotFriend(data);
-        }
-      }).catch(function () {});
-    }
-
-    setTimeout(function () { hideGuestToggleIfNotFriend(typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null); }, 400);
-    document.addEventListener('click', function (e) {
-      if (e.target.closest('.admin-fab, .modal-tab')) {
-        setTimeout(function () { hideGuestToggleIfNotFriend(typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null); }, 80);
-      }
-    }, true);
-  } catch (err) { console.warn(err); }
-})();
-
 /* === PHẦN 3: QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA ẢNH CŨ === */
 (function initStrictGuestBoundary() {
   try {
