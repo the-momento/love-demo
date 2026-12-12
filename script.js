@@ -2693,27 +2693,66 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   }
 
-    // Hàm gán trực tiếp Tiêu đề 1 & Tiêu đề 2 lên giao diện thực tế
+      // Hàm tự động in nghiêng & đổi màu nhấn cho từ khóa nổi bật
+  function formatHighlightTitle(text) {
+    if (!text) return '';
+    const safe = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    // Bọc <em> cho các cụm từ: "kỷ niệm", "đi qua", "lưu giữ"
+    const kwRegex = /(kỷ niệm|đi qua|lưu giữ)/i;
+    if (kwRegex.test(safe)) {
+      return safe.replace(kwRegex, '<em>$1</em>');
+    }
+
+    // Hoặc bọc <em> phần sau dấu phẩy (cho Tiêu đề 1 trang bìa)
+    const commaIdx = safe.indexOf(',');
+    if (commaIdx !== -1 && commaIdx < safe.length - 1) {
+      const part1 = safe.slice(0, commaIdx + 1);
+      const part2 = safe.slice(commaIdx + 1);
+      return `${part1}<em>${part2}</em>`;
+    }
+
+    return safe;
+  }
+
+  // Bảng Tiêu đề 2 mặc định theo từng gói (riêng 'baby' để trống để giữ nguyên câu gốc)
+  const DEFAULT_HERO_TITLES = {
+    basic: 'Vài kỷ niệm của hai bọn mình',
+    married: 'Cùng nhau đi qua những tháng năm hạnh phúc',
+    extended: 'Cùng nhau lưu giữ những tháng năm sum vầy'
+  };
+
   function applyCustomTitlesDirect(t1, t2) {
     const coverEl = document.querySelector('.cover-title');
-    if (coverEl && t1) coverEl.textContent = t1;
+    if (coverEl && t1) {
+      coverEl.innerHTML = formatHighlightTitle(t1);
+    }
 
-    // Tìm Tiêu đề 2 (tiêu đề chính phía trên dòng thời gian, không nằm trong #cover hay modal)
+    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
+    const tier = cfg.tier || 'basic';
+    const finalHeroText = (t2 && t2.trim()) ? t2.trim() : (DEFAULT_HERO_TITLES[tier] || '');
+
     const heroEl =
       document.querySelector('.hero-title, .timeline-title, .main-title, .header-title') ||
       Array.from(document.querySelectorAll('main h1, main h2, section h1, section h2')).find(
         (el) => !el.closest('#cover') && !el.closest('.edit-texts-backdrop')
       );
-    if (heroEl && t2) heroEl.textContent = t2;
+
+    if (heroEl && finalHeroText) {
+      heroEl.innerHTML = formatHighlightTitle(finalHeroText);
+    }
   }
 
-  // Tự động đồng bộ khi Firebase tải dữ liệu phòng hoặc khi trang tải xong
   setInterval(() => {
     const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || null;
-    if (cfg && (cfg.customCoverTitle || cfg.customHeroTitle)) {
+    if (cfg) {
       applyCustomTitlesDirect(cfg.customCoverTitle, cfg.customHeroTitle);
     }
   }, 800);
+
 
 
    function openEditTitlesModal() {
