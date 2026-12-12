@@ -1948,7 +1948,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     setTimeout(setupCoverGate, 300);
   } catch (err) { console.warn(err); }
 })();
-/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ LƯU TRONG PHIÊN (3 TÌNH HUỐNG CHUẨN) === */
+/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ LƯU TRONG PHIÊN (ĐỦ CẢ 4 TAB KỂ CẢ MỐC NGÀY) === */
 (function initUnifiedAdminPin() {
   try {
     const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
@@ -2000,11 +2000,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       pinIds.forEach(function (id) {
         const inp = document.getElementById(id);
         if (!inp) return;
-        const form = inp.closest('form');
-        if (!form) return;
+        const container = inp.closest('form') || inp.closest('#tab-post, #tab-music, #tab-date, #tab-bg');
+        if (!container) return;
         const pinGroup = inp.closest('.pin-group') || inp.parentElement;
-        const remGroup = form.querySelector('.remember-group') || (form.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)') ? form.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)').closest('label, div') : null);
-        let notice = form.querySelector('.saved-pin-notice');
+        const rawChk = container.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)');
+        const remGroup = container.querySelector('.remember-group') || (rawChk ? rawChk.closest('label, div') : null);
+        let notice = container.querySelector('.saved-pin-notice');
 
         if (savedAdmin) {
           inp.value = savedAdmin;
@@ -2017,7 +2018,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
             notice.innerHTML = '<input type="checkbox" class="keep-saved-pin-chk" checked style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>🔒 Mật khẩu đã lưu sẵn (bỏ tích để xóa lưu)</span>';
             const anchor = remGroup || pinGroup;
             if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor.nextSibling);
-            else form.appendChild(notice);
+            else container.appendChild(notice);
             notice.querySelector('.keep-saved-pin-chk').addEventListener('change', function () {
               if (!this.checked) clearAdminPin();
             });
@@ -2039,24 +2040,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     }
 
-    let bypassCheck = false;
-
-    document.addEventListener('submit', async function (e) {
-      const form = e.target;
-      if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
-      if (bypassCheck) { bypassCheck = false; return; }
-
-      const inp = form.querySelector('input[type="password"]');
-      const chk = form.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)');
+    async function verifyAndProcessTab(container, e, isSubmitEvent) {
+      const inp = container.querySelector('input[type="password"]');
+      const chk = container.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)');
       const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
       const entered = savedAdmin || (inp ? inp.value.trim() : '');
       const shouldSave = Boolean(savedAdmin) || Boolean(chk && chk.checked);
 
-      // Nếu đang bật Mở cho bạn bè và đăng ở tab-post không nhập PIN -> cho phép khách đăng bình thường
-      if (form.id === 'tab-post' && isGuestOpenMode() && !entered) return;
-
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      if (container.id === 'tab-post' && isGuestOpenMode() && !entered) return true;
 
       const msgEl = document.getElementById('modalStatusMsg');
       const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
@@ -2069,25 +2060,22 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         } catch (err) {}
       }
 
-      // Tình huống 2: Nhập sai mật khẩu -> báo lỗi, xóa trống để nhập lại
       if (realPin && entered !== realPin) {
+        if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
         if (msgEl) {
           msgEl.textContent = entered ? '❌ Sai mật khẩu quản trị!' : '⚠️ Vui lòng nhập mật khẩu quản trị!';
           msgEl.style.color = '#c93b3b';
         }
         if (inp) inp.value = '';
         clearAdminPin();
-        return;
+        return false;
       }
 
-      // Nhập đúng mật khẩu:
       if (shouldSave && entered) {
-        // Tình huống 1: Có tích lưu -> lưu ngay trong phiên & ẩn ô nhập, hiện thông báo đã lưu
         sessionStorage.setItem(ADMIN_SESSION_KEY, entered);
         if (inp) inp.value = entered;
         syncAdminFields();
       } else {
-        // Tình huống 3: Không tích lưu -> giữ nguyên ô nhập & làm trống sau khi gửi
         sessionStorage.removeItem(ADMIN_SESSION_KEY);
         if (inp) inp.value = entered;
         setTimeout(function () {
@@ -2095,9 +2083,23 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           syncAdminFields();
         }, 120);
       }
+      return true;
+    }
 
-      bypassCheck = true;
-      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    let bypassCheck = false;
+
+    document.addEventListener('submit', async function (e) {
+      const form = e.target;
+      if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
+      if (bypassCheck) { bypassCheck = false; return; }
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const ok = await verifyAndProcessTab(form, e, true);
+      if (ok) {
+        bypassCheck = true;
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
     }, true);
 
     if (typeof firebase !== 'undefined' && firebase.firestore) {
@@ -2108,17 +2110,25 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
     setTimeout(syncAdminFields, 350);
 
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
       const btn = e.target.closest('button, .admin-fab, .modal-tab');
-      if (btn) {
-        if (btn.textContent && (btn.textContent.includes('Mở cho bạn') || btn.textContent.includes('Khóa lại'))) sessionStorage.removeItem(ADMIN_SESSION_KEY);
-        setTimeout(syncAdminFields, 80);
-        setTimeout(syncAdminFields, 350);
+      if (!btn) return;
+
+      if (btn.textContent && (btn.textContent.includes('Mở cho bạn') || btn.textContent.includes('Khóa lại'))) {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
       }
+
+      // Bắt thêm trường hợp nút Lưu trong #tab-date là button thường (không gọi submit form)
+      const dateTab = btn.closest('#tab-date');
+      if (dateTab && btn.type !== 'submit' && (btn.textContent.includes('Lưu') || btn.textContent.includes('Cập nhật') || btn.classList.contains('btn-primary'))) {
+        await verifyAndProcessTab(dateTab, e, false);
+      }
+
+      setTimeout(syncAdminFields, 80);
+      setTimeout(syncAdminFields, 350);
     }, true);
   } catch (err) { console.warn(err); }
 })();
-
 
 /* === PHẦN 3: QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA ẢNH CŨ === */
 (function initStrictGuestBoundary() {
