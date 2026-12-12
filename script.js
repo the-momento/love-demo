@@ -1845,11 +1845,13 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     let coverVerified = false;
     let cachedRoomData = null;
 
-    function isFriendRoom(data) {
+       function isFriendRoom(data) {
       const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      const t = String((cfg && (cfg.template || cfg.type || cfg.themeType || cfg.category)) || '').toLowerCase();
-      return t.includes('friend') || t.includes('ban') || t.includes('bạn');
+      if (!cfg) return false;
+      const allVals = Object.values(cfg).map(function (v) { return typeof v === 'string' ? v : ''; }).join(' ').toLowerCase();
+      return allVals.includes('bạn bè') || allVals.includes('ban be') || allVals.includes('friends') || allVals.includes('friend');
     }
+
 
     function isGuestOpenActive(data) {
       const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
@@ -1961,11 +1963,13 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
     } catch (e) {}
 
-    function isFriendRoom() {
+       function isFriendRoom() {
       const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      const t = String((cfg && (cfg.template || cfg.type || cfg.themeType || cfg.category)) || '').toLowerCase();
-      return t.includes('friend') || t.includes('ban') || t.includes('bạn');
+      if (!cfg) return false;
+      const allVals = Object.values(cfg).map(function (v) { return typeof v === 'string' ? v : ''; }).join(' ').toLowerCase();
+      return allVals.includes('bạn bè') || allVals.includes('ban be') || allVals.includes('friends') || allVals.includes('friend');
     }
+
 
     function isGuestOpenMode() {
       if (!isFriendRoom()) return false;
