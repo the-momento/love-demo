@@ -2405,41 +2405,49 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     clickOuterControl(/cài đặt|thiết lập|setting|config/i);
   });
 
-  // 2. Nút Âm thanh (điều khiển & lắng nghe trực tiếp thẻ nhạc trên cả PC và điện thoại)
+   // 2. Nút Âm thanh (đồng bộ trạng thái Bật/Tắt tức thì trên cả iPhone, Android và PC)
   const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
   const mainMusicBtn = document.getElementById('musicButton');
+  let musicStateOn = false;
+
+  function renderMusicBtnState() {
+    menuMusicBtn.textContent = musicStateOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+    menuMusicBtn.classList.toggle('is-active', musicStateOn);
+  }
 
   function updateMusicLabel() {
     const audio = document.getElementById('bgMusic') || document.querySelector('audio');
-    const isOn = audio ? (!audio.paused && !audio.muted) : (mainMusicBtn && mainMusicBtn.classList.contains('playing'));
-    menuMusicBtn.textContent = isOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
-    menuMusicBtn.classList.toggle('is-active', Boolean(isOn));
-  }
-
-  const bgAudioEl = document.getElementById('bgMusic') || document.querySelector('audio');
-  if (bgAudioEl) {
-    bgAudioEl.addEventListener('play', updateMusicLabel);
-    bgAudioEl.addEventListener('playing', updateMusicLabel);
-    bgAudioEl.addEventListener('pause', updateMusicLabel);
-    bgAudioEl.addEventListener('ended', updateMusicLabel);
+    if (audio && audio.src && !audio.paused && !audio.muted) {
+      musicStateOn = true;
+    } else if (mainMusicBtn) {
+      const cls = mainMusicBtn.className || '';
+      const txt = mainMusicBtn.textContent || '';
+      if (/\b(playing|is-playing|active|on)\b/i.test(cls) || txt.includes('🔊')) {
+        musicStateOn = true;
+      } else if (/\b(paused|muted|off)\b/i.test(cls) || txt.includes('🔇')) {
+        musicStateOn = false;
+      }
+    }
+    renderMusicBtnState();
   }
 
   menuMusicBtn.addEventListener('click', () => {
+    musicStateOn = !musicStateOn;
+    renderMusicBtnState();
+
     const audio = document.getElementById('bgMusic') || document.querySelector('audio');
-    if (audio) {
-      if (audio.paused) {
+    if (audio && (audio.currentSrc || audio.src)) {
+      if (musicStateOn) {
         audio.muted = false;
-        const p = audio.play();
-        if (p && p.then) p.then(updateMusicLabel).catch(() => { if (mainMusicBtn) mainMusicBtn.click(); });
+        audio.play().catch(() => { if (mainMusicBtn) mainMusicBtn.click(); });
       } else {
         audio.pause();
       }
-      updateMusicLabel();
     } else if (mainMusicBtn) {
       mainMusicBtn.click();
-      setTimeout(updateMusicLabel, 150);
     }
   });
+
 
 
   // 3. Nút Hạt bay (nối thẳng .ambient-toggle-btn, giữ nguyên menu)
