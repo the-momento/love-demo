@@ -2303,7 +2303,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
   setInterval(updateTracker, 800);
 })();
-// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (GOM HẠT BAY, ÂM THANH, 20 MÀU, 13 THEME) ===
+// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (NỐI KHÍT 20 MÀU, 13 THEME, HẠT BAY, ÂM THANH) ===
 (function initUnifiedTopbarMenu() {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
@@ -2352,7 +2352,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const menuBtn = document.getElementById('unifiedMenuBtn');
   const dropdown = document.getElementById('unifiedMenuDropdown');
 
-  // Chỉ đóng/mở khi bấm trực tiếp vào nút Menu hoặc bấm ra ngoài khung menuWrap
+  // Bấm vào nút Menu để bật/tắt; bấm bên trong dropdown thì giữ nguyên không đóng
   menuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = dropdown.classList.toggle('is-open');
@@ -2371,7 +2371,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
   });
 
-  // 1. Nút Thêm kỷ niệm & Cài đặt (đóng menu để mở hộp thoại quản lý)
+  // 1. Nút Thêm kỷ niệm & Cài đặt (đóng menu để mở hộp thoại)
   document.getElementById('menuAddMemBtn').addEventListener('click', () => {
     dropdown.classList.remove('is-open');
     const target = Array.from(document.querySelectorAll('button')).find(
@@ -2388,7 +2388,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     if (target) target.click();
   });
 
-  // 2. Nút Âm thanh (giữ nguyên menu mở khi bấm)
+  // 2. Nút Âm thanh (nối thẳng #musicButton, giữ nguyên menu)
   const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
   const mainMusicBtn = document.getElementById('musicButton');
   function updateMusicLabel() {
@@ -2402,26 +2402,21 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     setTimeout(updateMusicLabel, 80);
   });
 
-  // 3. Nút Hạt bay (tìm đúng nút ✦ trên topbar để bấm hộ & giữ nguyên menu mở)
+  // 3. Nút Hạt bay (nối thẳng .ambient-toggle-btn, giữ nguyên menu)
   const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
-  function findOuterParticleBtn() {
-    return Array.from(topbar.querySelectorAll('button')).find(
-      (b) => !menuWrap.contains(b) && b.id !== 'musicButton'
-    );
-  }
   function updateParticleLabel() {
-    const outerP = findOuterParticleBtn();
-    const isOff = outerP && (outerP.classList.contains('off') || outerP.classList.contains('muted') || outerP.getAttribute('aria-pressed') === 'false');
+    const outerP = document.querySelector('.ambient-toggle-btn');
+    const isOff = outerP ? outerP.classList.contains('off') : false;
     menuParticleBtn.textContent = isOff ? '🚫 Hạt bay: Tắt' : '✦ Hạt bay: Bật';
     menuParticleBtn.classList.toggle('is-active', !isOff);
   }
   menuParticleBtn.addEventListener('click', () => {
-    const outerP = findOuterParticleBtn();
+    const outerP = document.querySelector('.ambient-toggle-btn');
     if (outerP) outerP.click();
     setTimeout(updateParticleLabel, 80);
   });
 
-  // 4. Nút Copy link & Tải QR (nối thẳng với 2 nút dưới đồng hồ đếm ngược, giữ nguyên menu)
+  // 4. Nút Copy link & Tải QR (nối thẳng 2 nút dưới đồng hồ, giữ nguyên menu)
   document.getElementById('menuCopyLinkBtn').addEventListener('click', function () {
     const outerCopy = Array.from(document.querySelectorAll('button')).find(
       (b) => !menuWrap.contains(b) && b.textContent.trim().toLowerCase() === 'copy link'
@@ -2439,12 +2434,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     if (outerQr) outerQr.click();
   });
 
-  // 5. Tự động gom thanh 13 Giao diện & 20 Bảng màu vào bên trong Menu và ẩn nút tròn ngoài màn hình
+  // 5. Đưa thanh 13 giao diện (.skin-switcher-bar) & bảng 20 màu (#themePanel) vào Menu
   function syncOuterControls() {
     updateMusicLabel();
     updateParticleLabel();
 
-    // Đưa 13 giao diện vào Menu
     const skinsSlot = document.getElementById('menuSkinsSlot');
     const skinsSec = document.getElementById('menuSkinsSection');
     const oldSkinBar = document.querySelector('.skin-switcher-bar');
@@ -2455,20 +2449,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       skinsSec.style.display = (oldSkinBar && oldSkinBar.children.length > 0) ? 'block' : 'none';
     }
 
-    // Tìm cụm nút tròn 20 bảng màu ở góc dưới bên phải và đưa bảng màu vào Menu
     const colorsSlot = document.getElementById('menuColorsSlot');
-    if (colorsSlot && colorsSlot.children.length === 0) {
-      const paletteWrap = Array.from(document.querySelectorAll('div')).find((el) => {
-        if (menuWrap.contains(el)) return false;
-        const style = window.getComputedStyle(el);
-        return style.position === 'fixed' && parseInt(style.bottom, 10) < 60 && parseInt(style.right, 10) < 60 && el.querySelectorAll('button').length >= 10;
-      });
-      if (paletteWrap) {
-        paletteWrap.classList.add('migrated-palette-wrap');
-        colorsSlot.appendChild(paletteWrap);
-      }
+    const themePanel = document.getElementById('themePanel');
+    if (themePanel && colorsSlot && !colorsSlot.contains(themePanel)) {
+      colorsSlot.appendChild(themePanel);
     }
   }
 
-  setInterval(syncOuterControls, 500);
+  setInterval(syncOuterControls, 400);
 })();
