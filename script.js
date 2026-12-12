@@ -2691,6 +2691,29 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   }
 
+    // Hàm gán trực tiếp Tiêu đề 1 & Tiêu đề 2 lên giao diện thực tế
+  function applyCustomTitlesDirect(t1, t2) {
+    const coverEl = document.querySelector('.cover-title');
+    if (coverEl && t1) coverEl.textContent = t1;
+
+    // Tìm Tiêu đề 2 (tiêu đề chính phía trên dòng thời gian, không nằm trong #cover hay modal)
+    const heroEl =
+      document.querySelector('.hero-title, .timeline-title, .main-title, .header-title') ||
+      Array.from(document.querySelectorAll('main h1, main h2, section h1, section h2')).find(
+        (el) => !el.closest('#cover') && !el.closest('.edit-texts-backdrop')
+      );
+    if (heroEl && t2) heroEl.textContent = t2;
+  }
+
+  // Tự động đồng bộ khi Firebase tải dữ liệu phòng hoặc khi trang tải xong
+  setInterval(() => {
+    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || null;
+    if (cfg && (cfg.customCoverTitle || cfg.customHeroTitle)) {
+      applyCustomTitlesDirect(cfg.customCoverTitle, cfg.customHeroTitle);
+    }
+  }, 800);
+
+
    function openEditTitlesModal() {
     let modal = document.getElementById('editRoomTextsModal');
     if (!modal) {
