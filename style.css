@@ -2345,6 +2345,7 @@ transform: translateY(-50%) scale(0.86);
 
 /* Hiển thị trọn vẹn #themePanel (20 ô màu + tên màu) bên trong Menu */
 .td-colors-grid #themePanel {
+  display: block !important;
   position: static !important;
   inset: auto !important;
   transform: none !important;
