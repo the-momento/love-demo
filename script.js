@@ -2693,49 +2693,39 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   }
 
-      // Hàm tự động in nghiêng & đổi màu nhấn cho từ khóa nổi bật
-  function formatHighlightTitle(text) {
+        // Chỉ định dạng câu khách tự gõ tay: không tự bắt từ khóa, chỉ chia 2 màu nếu có dấu phẩy
+  function formatUserTypedTitle(text) {
     if (!text) return '';
     const safe = text
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-    // Bọc <em> cho các cụm từ: "kỷ niệm", "đi qua", "lưu giữ"
-    const kwRegex = /(kỷ niệm|đi qua|lưu giữ)/i;
-    if (kwRegex.test(safe)) {
-      return safe.replace(kwRegex, '<em>$1</em>');
-    }
-
-    // Hoặc bọc <em> phần sau dấu phẩy (cho Tiêu đề 1 trang bìa)
     const commaIdx = safe.indexOf(',');
     if (commaIdx !== -1 && commaIdx < safe.length - 1) {
       const part1 = safe.slice(0, commaIdx + 1);
       const part2 = safe.slice(commaIdx + 1);
       return `${part1}<em>${part2}</em>`;
     }
-
     return safe;
   }
 
-  // Bảng Tiêu đề 2 mặc định theo từng gói (riêng 'baby' để trống để giữ nguyên câu gốc)
-  const DEFAULT_HERO_TITLES = {
-    basic: 'Vài kỷ niệm của hai bọn mình',
-    married: 'Cùng nhau đi qua những tháng năm hạnh phúc',
-    extended: 'Cùng nhau lưu giữ những tháng năm sum vầy'
+  // Câu mặc định gắn sẵn <em> cố định cho từng gói (không ảnh hưởng khi khách gõ chữ mới)
+  const DEFAULT_HERO_HTML = {
+    basic: 'Vài <em>kỷ niệm</em> của hai bọn mình',
+    married: 'Cùng nhau đi qua <em>những tháng năm hạnh phúc</em>',
+    extended: 'Cùng nhau lưu giữ <em>những tháng năm sum vầy</em>'
   };
 
   function applyCustomTitlesDirect(t1, t2) {
     const coverEl = document.querySelector('.cover-title');
     if (coverEl && t1) {
-      coverEl.innerHTML = formatHighlightTitle(t1);
+      coverEl.innerHTML = formatUserTypedTitle(t1);
     }
 
-       const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
+    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
     const purpose = cfg.purpose || 'love';
     const tier = cfg.tier || 'basic';
-    const defaultHero = (purpose === 'love') ? (DEFAULT_HERO_TITLES[tier] || '') : '';
-    const finalHeroText = (t2 && t2.trim()) ? t2.trim() : defaultHero;
 
     const heroEl =
       document.querySelector('.hero-title, .timeline-title, .main-title, .header-title') ||
@@ -2743,8 +2733,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         (el) => !el.closest('#cover') && !el.closest('.edit-texts-backdrop')
       );
 
-    if (heroEl && finalHeroText) {
-      heroEl.innerHTML = formatHighlightTitle(finalHeroText);
+    if (!heroEl) return;
+
+    if (t2 && t2.trim()) {
+      heroEl.innerHTML = formatUserTypedTitle(t2.trim());
+    } else if (purpose === 'love' && DEFAULT_HERO_HTML[tier]) {
+      heroEl.innerHTML = DEFAULT_HERO_HTML[tier];
     }
   }
 
