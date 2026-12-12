@@ -2405,19 +2405,42 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     clickOuterControl(/cài đặt|thiết lập|setting|config/i);
   });
 
-  // 2. Nút Âm thanh (nối thẳng #musicButton, giữ nguyên menu)
+  // 2. Nút Âm thanh (điều khiển & lắng nghe trực tiếp thẻ nhạc trên cả PC và điện thoại)
   const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
   const mainMusicBtn = document.getElementById('musicButton');
+
   function updateMusicLabel() {
-    const audio = document.getElementById('bgMusic');
-    const isOn = audio && !audio.paused;
+    const audio = document.getElementById('bgMusic') || document.querySelector('audio');
+    const isOn = audio ? (!audio.paused && !audio.muted) : (mainMusicBtn && mainMusicBtn.classList.contains('playing'));
     menuMusicBtn.textContent = isOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
-    menuMusicBtn.classList.toggle('is-active', isOn);
+    menuMusicBtn.classList.toggle('is-active', Boolean(isOn));
   }
+
+  const bgAudioEl = document.getElementById('bgMusic') || document.querySelector('audio');
+  if (bgAudioEl) {
+    bgAudioEl.addEventListener('play', updateMusicLabel);
+    bgAudioEl.addEventListener('playing', updateMusicLabel);
+    bgAudioEl.addEventListener('pause', updateMusicLabel);
+    bgAudioEl.addEventListener('ended', updateMusicLabel);
+  }
+
   menuMusicBtn.addEventListener('click', () => {
-    if (mainMusicBtn) mainMusicBtn.click();
-    setTimeout(updateMusicLabel, 80);
+    const audio = document.getElementById('bgMusic') || document.querySelector('audio');
+    if (audio) {
+      if (audio.paused) {
+        audio.muted = false;
+        const p = audio.play();
+        if (p && p.then) p.then(updateMusicLabel).catch(() => { if (mainMusicBtn) mainMusicBtn.click(); });
+      } else {
+        audio.pause();
+      }
+      updateMusicLabel();
+    } else if (mainMusicBtn) {
+      mainMusicBtn.click();
+      setTimeout(updateMusicLabel, 150);
+    }
   });
+
 
   // 3. Nút Hạt bay (nối thẳng .ambient-toggle-btn, giữ nguyên menu)
   const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
