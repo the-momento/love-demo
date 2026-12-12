@@ -2727,11 +2727,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     const purpose = cfg.purpose || 'love';
     const tier = cfg.tier || 'basic';
 
-    const heroEl =
-      document.querySelector('.hero-title, .timeline-title, .main-title, .header-title') ||
-      Array.from(document.querySelectorAll('main h1, main h2, section h1, section h2')).find(
-        (el) => !el.closest('#cover') && !el.closest('.edit-texts-backdrop')
-      );
+        const heroEl = document.querySelector('.memories-title');
+
 
     if (!heroEl) return;
 
