@@ -2713,8 +2713,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   // Câu mặc định gắn sẵn <em> cố định cho từng gói (không ảnh hưởng khi khách gõ chữ mới)
   const DEFAULT_HERO_HTML = {
     basic: 'Vài <em>kỷ niệm</em> của hai bọn mình',
-    married: 'Cùng nhau đi qua <em>những tháng năm hạnh phúc</em>',
-    extended: 'Cùng nhau lưu giữ <em>những tháng năm sum vầy</em>'
+    married: 'Cùng đi qua những<em> tháng năm hạnh phúc</em>',
+    extended: 'Cùng lưu giữ những<em> tháng năm sum vầy</em>'
   };
 
   function applyCustomTitlesDirect(t1, t2) {
