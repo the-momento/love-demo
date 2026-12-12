@@ -69,7 +69,7 @@
   <div class="wrap">
     <header>
       <h1>Quản lý hệ thống trang kỷ niệm</h1>
-      <p>Điều khiển phân loại, 10 giao diện và gói nâng cấp cho khách hàng</p>
+      <p>Điều khiển phân loại, 13 giao diện và gói nâng cấp cho khách hàng</p>
     </header>
 
     <div id="loginView" class="login-box">
@@ -133,15 +133,12 @@
         botanical: '🌿 Vườn xanh',
         royal: '👑 Hoàng gia',
         grid: '⊞ Lưới ảnh'
+        gallery: '❖ Triển lãm',
+        square: '▣ Ảnh vuông',
+        magazine: '◈ Tạp chí số'
+
       };
-          const FORMAT_NAMES = {
-      classic: '☰ Dòng Thời Gian',
-      gallery: '❖ Triển Lãm Nghệ Thuật',
-      grid: '⊞ Bảng Ảnh Vuông',
-      magazine: '◈ Tạp Chí Kỷ Niệm'
-    };
-
-
+          
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
       let allRooms = new Array();
@@ -226,14 +223,9 @@
               '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
               '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
             '</select>' +
-            '<select class="format-select mode-select" title="Chọn 1 trong 4 bố cục trang">' +
-              '<option value="classic"' + ((room.layoutFormat || 'classic') === 'classic' ? ' selected' : '') + '>☰ Dòng Thời Gian</option>' +
-              '<option value="gallery"' + (room.layoutFormat === 'gallery' ? ' selected' : '') + '>❖ Triển Lãm Nghệ Thuật</option>' +
-              '<option value="grid"' + (room.layoutFormat === 'grid' ? ' selected' : '') + '>⊞ Bảng Ảnh Vuông</option>' +
-              '<option value="magazine"' + (room.layoutFormat === 'magazine' ? ' selected' : '') + '>◈ Tạp Chí Kỷ Niệm</option>' +
-            '</select>' +
-            '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 10 giao diện">' +
-              '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 10 giao diện' +
+            
+            '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 13 giao diện">' +
+              '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 13 giao diện' +
             '</label>' +
             '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
               '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
@@ -250,21 +242,12 @@
             this.disabled = false;
           }
         });
-        card.querySelector('.format-select').addEventListener('change', async function () {
+               const toggles = card.querySelectorAll('.hq-toggle');
+        card.querySelector('.skin-chk').addEventListener('change', async function () {
+          const checked = this.checked;
           this.disabled = true;
-          try {
-            await db.collection('rooms').doc(room.id).update({ layoutFormat: this.value });
-          } catch (err) {
-            alert('Lỗi đổi bố cục: ' + err.message);
-          } finally {
-            this.disabled = false;
-          }
-        });
 
-          const toggles = card.querySelectorAll('.hq-toggle');
-          card.querySelector('.skin-chk').addEventListener('change', async function () {
-            const checked = this.checked;
-            this.disabled = true;
+           
             try {
               await db.collection('rooms').doc(room.id).update({ allowAllSkins: checked });
               toggles[0].classList.toggle('is-vip', checked);
