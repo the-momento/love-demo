@@ -2426,3 +2426,122 @@ transform: translateY(-50%) scale(0.86);
   color: inherit;
   text-decoration: none;
 }
+/* =========================================================
+   GIAO DIỆN 4 MỤC (THÊM BẢN THÂN), 2 Ô TIÊU ĐỀ & HỘP THOẠI SỬA CHỮ
+   ========================================================= */
+.purpose-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.custom-titles-box {
+  margin-top: 10px;
+}
+
+.ct-field {
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.ct-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.ct-head label,
+.ct-field > label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--th-text);
+  margin-bottom: 4px;
+}
+
+.ct-head span {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--th-muted);
+}
+
+.ct-field input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--th-border);
+  background: var(--th-card-top);
+  color: var(--th-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.td-full-btn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Hộp thoại sửa tiêu đề & tên mở từ Menu */
+.edit-texts-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 10000;
+}
+
+.edit-texts-backdrop.is-open {
+  display: flex;
+}
+
+.edit-texts-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 22px;
+  border-radius: 22px;
+  background: var(--th-bg);
+  border: 1.5px solid var(--th-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.et-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.et-header h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--th-text);
+}
+
+.et-header button {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--th-muted);
+  cursor: pointer;
+}
+
+.et-save-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  background: var(--th-accent);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
