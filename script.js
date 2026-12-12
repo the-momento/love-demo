@@ -2693,7 +2693,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     });
   }
 
-        // Chỉ định dạng câu khách tự gõ tay: không tự bắt từ khóa, chỉ chia 2 màu nếu có dấu phẩy
+          // Cho phép khách tự chọn đoạn nghiêng & đổi màu bằng cặp dấu *...* (ví dụ: Cùng lưu giữ *những tháng năm sum vầy*)
   function formatUserTypedTitle(text) {
     if (!text) return '';
     const safe = text
@@ -2701,14 +2701,22 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
+    // Nếu khách đặt chữ trong cặp dấu *...* -> biến thành <em>...</em>
+    if (/\*[^*]+\*/.test(safe)) {
+      return safe.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    }
+
+    // Dự phòng: nếu không dùng *...* nhưng có dấu phẩy (cho Tiêu đề 1 trang bìa) -> đổi màu phần sau dấu phẩy
     const commaIdx = safe.indexOf(',');
     if (commaIdx !== -1 && commaIdx < safe.length - 1) {
       const part1 = safe.slice(0, commaIdx + 1);
       const part2 = safe.slice(commaIdx + 1);
       return `${part1}<em>${part2}</em>`;
     }
+
     return safe;
   }
+
 
   // Câu mặc định gắn sẵn <em> cố định cho từng gói (không ảnh hưởng khi khách gõ chữ mới)
   const DEFAULT_HERO_HTML = {
