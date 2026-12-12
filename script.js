@@ -36,10 +36,12 @@ function applyRoomConfig(rawData = {}) {
     'newspaper', 'sunset', 'botanical', 'royal', 'grid',
     'gallery', 'square', 'magazine'
   ];
-  currentRoomConfig = {
-    purpose: ['love', 'friends', 'family'].includes(rawData.purpose) ? rawData.purpose : 'love',
+    currentRoomConfig = {
+    purpose: ['love', 'friends', 'family', 'personal'].includes(rawData.purpose) ? rawData.purpose : 'love',
     tier: ['basic', 'married', 'baby', 'extended'].includes(rawData.tier) ? rawData.tier : 'basic',
-    skin: validSkins.includes(rawData.skin) ? rawData.skin : 'minimal'
+    skin: validSkins.includes(rawData.skin) ? rawData.skin : 'minimal',
+    customCoverTitle: (rawData.customCoverTitle || '').trim(),
+    customHeroTitle: (rawData.customHeroTitle || '').trim()
   };
   document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
   document.body.setAttribute('data-tier', currentRoomConfig.tier);
