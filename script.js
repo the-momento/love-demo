@@ -2405,47 +2405,18 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     clickOuterControl(/cài đặt|thiết lập|setting|config/i);
   });
 
-   // 2. Nút Âm thanh (đồng bộ trạng thái Bật/Tắt tức thì trên cả iPhone, Android và PC)
+    // 2. Nút Âm thanh (gọi thẳng hàm toggleMusic() & biến isMusicPlaying gốc ở dòng 66, 312)
   const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
-  const mainMusicBtn = document.getElementById('musicButton');
-  let musicStateOn = false;
-
-  function renderMusicBtnState() {
-    menuMusicBtn.textContent = musicStateOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
-    menuMusicBtn.classList.toggle('is-active', musicStateOn);
-  }
-
   function updateMusicLabel() {
-    const audio = document.getElementById('bgMusic') || document.querySelector('audio');
-    if (audio && audio.src && !audio.paused && !audio.muted) {
-      musicStateOn = true;
-    } else if (mainMusicBtn) {
-      const cls = mainMusicBtn.className || '';
-      const txt = mainMusicBtn.textContent || '';
-      if (/\b(playing|is-playing|active|on)\b/i.test(cls) || txt.includes('🔊')) {
-        musicStateOn = true;
-      } else if (/\b(paused|muted|off)\b/i.test(cls) || txt.includes('🔇')) {
-        musicStateOn = false;
-      }
-    }
-    renderMusicBtnState();
+    const isOn = typeof isMusicPlaying !== 'undefined' ? isMusicPlaying : (bgMusic && !bgMusic.paused);
+    menuMusicBtn.textContent = isOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+    menuMusicBtn.classList.toggle('is-active', Boolean(isOn));
   }
-
   menuMusicBtn.addEventListener('click', () => {
-    musicStateOn = !musicStateOn;
-    renderMusicBtnState();
-
-    const audio = document.getElementById('bgMusic') || document.querySelector('audio');
-    if (audio && (audio.currentSrc || audio.src)) {
-      if (musicStateOn) {
-        audio.muted = false;
-        audio.play().catch(() => { if (mainMusicBtn) mainMusicBtn.click(); });
-      } else {
-        audio.pause();
-      }
-    } else if (mainMusicBtn) {
-      mainMusicBtn.click();
+    if (typeof toggleMusic === 'function') {
+      toggleMusic();
     }
+    setTimeout(updateMusicLabel, 120);
   });
 
 
