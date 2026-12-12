@@ -1843,9 +1843,18 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     if (roomId === 'default') return;
 
     const COVER_SAVED_PIN_KEY = 'momento_cover_saved_pin_' + roomId;
-    const ACTION_SESSION_KEY = 'momento_action_pin_' + roomId;
+    const ACTION_SESSION_KEY = 'momento_strict_action_pin_' + roomId;
     const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
     let coverVerifiedForClick = false;
+
+    // Dọn sạch các khóa lưu tự động cũ nếu có để đảm bảo mới tải trang là chưa lưu mật khẩu quản trị
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k !== ACTION_SESSION_KEY && (k.includes(roomId) || k.toLowerCase().includes('pin'))) {
+          sessionStorage.removeItem(k);
+        }
+      });
+    } catch (e) {}
 
     /* --- LỚP 1: MẬT KHẨU MỞ TRANG BÌA --- */
     function setupCoverGate() {
@@ -1962,7 +1971,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         let savedNotice = form.querySelector('.saved-pin-notice');
 
         if (savedActionPin) {
-          // Ẩn ô nhập & dòng tích cũ, hiện thông báo đã lưu kèm ô tích để bỏ lưu
+          // Chỉ khi đã tự tay nhập đúng + tích lưu ở 1 tab thì cả 4 tab mới hiện thông báo đã lưu
           inp.value = savedActionPin;
           if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
           if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
@@ -1991,7 +2000,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
             if (chk) chk.checked = true;
           }
         } else {
-          // Chưa lưu -> ẩn thông báo đã lưu
+          // Chưa nhập và lưu -> luôn xóa trống ô mật khẩu và bắt nhập mật khẩu ở mọi tab
+          if (inp.value) inp.value = '';
           if (savedNotice) savedNotice.style.setProperty('display', 'none', 'important');
 
           if (id === 'postPinInput' && isGuestOpen) {
@@ -2056,14 +2066,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       syncActionPinFields();
     }, 350);
 
-    document.addEventListener('click', function (e) {
-      const btn = e.target.closest('button, .admin-fab, .modal-tab');
-      if (btn) {
-        setTimeout(syncActionPinFields, 80);
-        setTimeout(syncActionPinFields, 350);
-      }
-    }, true);
-  } catch (err) {
-    console.warn('PinSystem init skipped:', err);
-  }
+document.addEventListener('click', function (e) {
+const btn = e.target.closest('button, .admin-fab, .modal-tab');
+if (btn) {
+setTimeout(syncActionPinFields, 80);
+setTimeout(syncActionPinFields, 350);
+}
+}, true);
+} catch (err) {
+console.warn('PinSystem init skipped:', err);
+}
 })();
