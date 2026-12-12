@@ -25,25 +25,27 @@ const memoriesCol = roomRef ? roomRef.collection('memories') : null;
 
 // === CẤU HÌNH 4 LỚP ĐA MẪU (PURPOSE / TIER / SKIN / FORMAT) ===
 let currentRoomConfig = {
-  purpose: 'love',         // 'love' | 'friends' | 'family'
-  tier: 'basic',           // 'basic' | 'married' | 'baby'
-  skin: 'minimal',         // 'minimal' | 'vibrant' | 'polaroid'...
-  layoutFormat: 'classic'  // 'classic' | 'gallery' | 'grid' | 'magazine'
+  purpose: 'love',   // 'love' | 'friends' | 'family'
+  tier: 'basic',     // 'basic' | 'married' | 'baby'
+  skin: 'minimal'    // 1 trong 13 giao diện độc bản
 };
 
 function applyRoomConfig(rawData = {}) {
-  const validFormats = ['classic', 'gallery', 'grid', 'magazine'];
+  const validSkins = [
+    'minimal', 'vibrant', 'polaroid', 'cinema', 'pastel',
+    'newspaper', 'sunset', 'botanical', 'royal', 'grid',
+    'gallery', 'square', 'magazine'
+  ];
   currentRoomConfig = {
     purpose: ['love', 'friends', 'family'].includes(rawData.purpose) ? rawData.purpose : 'love',
     tier: ['basic', 'married', 'baby', 'extended'].includes(rawData.tier) ? rawData.tier : 'basic',
-    skin: ['minimal', 'vibrant', 'polaroid', 'cinema', 'pastel', 'newspaper', 'sunset', 'botanical', 'royal', 'grid'].includes(rawData.skin) ? rawData.skin : 'minimal',
-    layoutFormat: validFormats.includes(rawData.layoutFormat) ? rawData.layoutFormat : 'classic'
+    skin: validSkins.includes(rawData.skin) ? rawData.skin : 'minimal'
   };
   document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
   document.body.setAttribute('data-tier', currentRoomConfig.tier);
   document.body.setAttribute('data-skin', currentRoomConfig.skin);
-  document.body.setAttribute('data-format', currentRoomConfig.layoutFormat);
 }
+
 applyRoomConfig();
 
 
@@ -1691,7 +1693,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     { id: 'sunset', label: '🌅 Hoàng hôn' },
     { id: 'botanical', label: '🌿 Vườn xanh' },
     { id: 'royal', label: '👑 Hoàng gia' },
-    { id: 'grid', label: '⊞ Lưới ảnh' }
+    { id: 'grid', label: '⊞ Lưới ảnh' },
+    { id: 'gallery', label: '❖ Triển lãm' },
+    { id: 'square', label: '▣ Ảnh vuông' },
+    { id: 'magazine', label: '◈ Tạp chí số' }
+
   ];
 
   const bar = document.createElement('div');
