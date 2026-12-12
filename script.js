@@ -2488,7 +2488,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   footer.id = 'menuAdminContactFooter';
   footer.className = 'td-admin-contact';
   // Sau này muốn gắn link chỉ cần đổi <span> thành <a href="LINK_CUA_BAN" target="_blank">Liên hệ admin</a>
-  footer.innerHTML = '<span>Liên hệ admin</span>';
+  footer.innerHTML = '<span>Liên hệ admin qua mail: themomento.vn@gmail.com</span>';
   dropdown.appendChild(footer);
 })();
 // === NÂNG CẤP MỤC "BẢN THÂN", 2 TIÊU ĐỀ GIỚI HẠN KÝ TỰ (30/42) & SỬA CHỮ TRONG MENU ===
