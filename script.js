@@ -670,9 +670,12 @@ if (roomRef) {
       return sortDirection === 'asc' ? tA - tB : tB - tA;
     });
 
-    sorted.forEach(({ id, data: item }) => {
+      sorted.forEach(({ id, data: item }, index) => {
       const card = document.createElement('article');
       card.className = 'memory-card';
+      card.setAttribute('data-id', id);
+      card.setAttribute('data-chapter', String(index + 1).padStart(2, '0'));
+
 
       if (item.milestoneDate) {
         const dateTag = document.createElement('div');
