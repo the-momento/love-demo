@@ -23,22 +23,26 @@ let currentRoomId = (urlParams.get('id') || '').trim();
 const roomRef = currentRoomId ? db.collection('rooms').doc(currentRoomId) : null;
 const memoriesCol = roomRef ? roomRef.collection('memories') : null;
 
-// === CẤU HÌNH 3 LỚP ĐA MẪU (PURPOSE / TIER / SKIN) ===
+// === CẤU HÌNH 4 LỚP ĐA MẪU (PURPOSE / TIER / SKIN / FORMAT) ===
 let currentRoomConfig = {
-  purpose: 'love',   // 'love' | 'friends' | 'family'
-  tier: 'basic',     // 'basic' | 'married' | 'baby'
-  skin: 'minimal'    // 'minimal' | 'vibrant' | 'polaroid'
+  purpose: 'love',         // 'love' | 'friends' | 'family'
+  tier: 'basic',           // 'basic' | 'married' | 'baby'
+  skin: 'minimal',         // 'minimal' | 'vibrant' | 'polaroid'...
+  layoutFormat: 'classic'  // 'classic' | 'gallery' | 'grid' | 'magazine'
 };
 
 function applyRoomConfig(rawData = {}) {
+  const validFormats = ['classic', 'gallery', 'grid', 'magazine'];
   currentRoomConfig = {
     purpose: ['love', 'friends', 'family'].includes(rawData.purpose) ? rawData.purpose : 'love',
-    tier: ['basic', 'married', 'baby'].includes(rawData.tier) ? rawData.tier : 'basic',
-    skin: ['minimal', 'vibrant', 'polaroid'].includes(rawData.skin) ? rawData.skin : 'minimal'
+    tier: ['basic', 'married', 'baby', 'extended'].includes(rawData.tier) ? rawData.tier : 'basic',
+    skin: ['minimal', 'vibrant', 'polaroid', 'cinema', 'pastel', 'newspaper', 'sunset', 'botanical', 'royal', 'grid'].includes(rawData.skin) ? rawData.skin : 'minimal',
+    layoutFormat: validFormats.includes(rawData.layoutFormat) ? rawData.layoutFormat : 'classic'
   };
   document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
   document.body.setAttribute('data-tier', currentRoomConfig.tier);
   document.body.setAttribute('data-skin', currentRoomConfig.skin);
+  document.body.setAttribute('data-format', currentRoomConfig.layoutFormat);
 }
 applyRoomConfig();
 
