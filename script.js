@@ -2770,7 +2770,9 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           '<div class="ct-field"><label>Tên hiển thị 2 / Biệt danh</label><input type="text" id="editName2Input" maxlength="24"></div>' +
           '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 1 (Trang bìa)</label><span id="editCoverCount">0/30</span></div><input type="text" id="editCoverTitleInput" maxlength="30" placeholder="Để trống nếu dùng mặc định"></div>' +
           '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 2 (Trang kỷ niệm)</label><span id="editHeroCount">0/42</span></div><input type="text" id="editHeroTitleInput" maxlength="42" placeholder="Để trống nếu dùng mặc định"></div>' +
-          '<div class="ct-field"><label>Mật khẩu quản trị riêng của phòng</label><input type="password" id="editTextsPinInput" placeholder="Nhập mật khẩu để lưu..."></div>' +
+        '<small style="display:block;margin-top:4px;margin-bottom:8px;color:#888;font-size:12px;">Mẹo: Đặt chữ trong dấu *...* để in nghiêng đổi màu (VD: Vài *kỷ niệm* của đôi mình)</small>' +
+
+        '<div class="ct-field"><label>Mật khẩu quản trị riêng của phòng</label><input type="password" id="editTextsPinInput" placeholder="Nhập mật khẩu để lưu..."></div>' +
           '<button type="button" id="saveEditTextsBtn" class="et-save-btn">Lưu thay đổi</button>' +
         '</div>';
       document.body.appendChild(modal);
