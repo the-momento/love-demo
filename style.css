@@ -2545,3 +2545,270 @@ transform: translateY(-50%) scale(0.86);
   font-weight: 700;
   cursor: pointer;
 }
+/* ==========================================================================
+   NÂNG CẤP ĐỘC BẢN: BỐ CỤC, HỌA TIẾT & ANIMATION RIÊNG CHO 11 THEME MỚI
+   ========================================================================== */
+
+/* --- 1. POLAROID: Khung ảnh chụp lấy liền + băng dính washi + lắc nhẹ --- */
+body[data-skin="polaroid"] .hero {
+  position: relative;
+  padding-top: 90px;
+}
+body[data-skin="polaroid"] .hero::before {
+  content: "📷 INSTANT MEMORIES • 35MM";
+  display: inline-block;
+  background: #fff;
+  color: #333;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  padding: 6px 14px;
+  border: 1px solid #e5e0d8;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  transform: rotate(-2.5deg);
+  margin-bottom: 18px;
+  animation: polaroidSwing 4s ease-in-out infinite;
+}
+body[data-skin="polaroid"] .memories-title {
+  background: #ffffff;
+  padding: 24px 28px 36px;
+  border: 1px solid #ece7df;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+  transform: rotate(1deg);
+  display: inline-block;
+  max-width: 90%;
+}
+@keyframes polaroidSwing {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+  50% { transform: rotate(2deg) translateY(-4px); }
+}
+
+/* --- 2. CINEMA: Rạp chiếu phim 35mm + dải đục lỗ phim + ánh sáng máy chiếu --- */
+body[data-skin="cinema"] .hero {
+  position: relative;
+  border-top: 10px dashed rgba(255, 215, 130, 0.25);
+  border-bottom: 10px dashed rgba(255, 215, 130, 0.25);
+  padding: 64px 20px;
+  background: radial-gradient(circle at center, rgba(255, 200, 110, 0.12) 0%, transparent 70%);
+  animation: cinemaProjector 5s infinite alternate;
+}
+body[data-skin="cinema"] .hero::before {
+  content: "🎬 NOW SHOWING • OUR FEATURE FILM";
+  display: block;
+  font-family: monospace;
+  letter-spacing: 4px;
+  font-size: 11px;
+  color: #e6b86a;
+  margin-bottom: 16px;
+}
+body[data-skin="cinema"] .memories-title {
+  text-shadow: 0 0 24px rgba(230, 184, 106, 0.45);
+  letter-spacing: 1px;
+}
+@keyframes cinemaProjector {
+  0%, 100% { opacity: 0.96; }
+  48% { opacity: 1; }
+  50% { opacity: 0.88; }
+  52% { opacity: 1; }
+}
+
+/* --- 3. PASTEL: Kẹo ngọt mộng mơ + bong bóng nổi + chữ bồng bềnh --- */
+body[data-skin="pastel"] .hero {
+  position: relative;
+  overflow: hidden;
+}
+body[data-skin="pastel"] .hero::before {
+  content: "☁️ ✨ 🌸";
+  display: block;
+  font-size: 20px;
+  letter-spacing: 12px;
+  margin-bottom: 14px;
+  animation: pastelFloat 3.5s ease-in-out infinite;
+}
+body[data-skin="pastel"] .memories-title {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(8px);
+  padding: 20px 32px;
+  border-radius: 40px;
+  border: 2px dashed rgba(235, 150, 180, 0.45);
+}
+@keyframes pastelFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+/* --- 4. NEWSPAPER: Báo giấy cổ điển + cột tiêu đề + đường kẻ đôi --- */
+body[data-skin="newspaper"] .hero {
+  max-width: 780px;
+  margin: 0 auto;
+  border-top: 3px double #2b2623;
+  border-bottom: 3px double #2b2623;
+  padding: 36px 16px;
+  text-align: left;
+}
+body[data-skin="newspaper"] .hero::before {
+  content: "THE DAILY CHRONICLE  |  SPECIAL EDITION  |  VOL. 01";
+  display: block;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  border-bottom: 1px solid rgba(43, 38, 35, 0.3);
+  padding-bottom: 8px;
+  margin-bottom: 18px;
+}
+body[data-skin="newspaper"] .memories-title {
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+/* --- 5. SUNSET: Hoàng hôn rực rỡ + vầng mặt trời lặn phát sáng --- */
+body[data-skin="sunset"] .hero {
+  position: relative;
+}
+body[data-skin="sunset"] .hero::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 130, 80, 0.32) 0%, rgba(255, 180, 100, 0) 70%);
+  z-index: 0;
+  pointer-events: none;
+  animation: sunsetGlow 4.5s ease-in-out infinite;
+}
+body[data-skin="sunset"] .memories-title {
+  position: relative;
+  z-index: 1;
+}
+@keyframes sunsetGlow {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.75; }
+  50% { transform: translate(-50%, -50%) scale(1.18); opacity: 1; }
+}
+
+/* --- 6. BOTANICAL: Vườn thực vật + khung vòm lá + nhánh cây đung đưa --- */
+body[data-skin="botanical"] .hero {
+  max-width: 620px;
+  margin: 24px auto;
+  padding: 56px 28px 40px;
+  border: 1.5px solid rgba(74, 103, 65, 0.35);
+  border-radius: 260px 260px 24px 24px;
+  background: rgba(255, 255, 255, 0.45);
+}
+body[data-skin="botanical"] .hero::before {
+  content: "🌿";
+  display: inline-block;
+  font-size: 26px;
+  margin-bottom: 12px;
+  animation: leafSway 3.2s ease-in-out infinite;
+}
+@keyframes leafSway {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(12deg); }
+}
+
+/* --- 7. ROYAL: Hoàng gia cổ điển + khung viền kép chỉ vàng + ánh kim tuyến --- */
+body[data-skin="royal"] .hero {
+  max-width: 720px;
+  margin: 20px auto;
+  padding: 48px 28px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  outline: 4px double rgba(212, 175, 55, 0.35);
+  outline-offset: -10px;
+}
+body[data-skin="royal"] .hero::before {
+  content: "♛";
+  display: block;
+  font-size: 24px;
+  color: #c59b27;
+  margin-bottom: 12px;
+  animation: royalShine 3s ease-in-out infinite;
+}
+@keyframes royalShine {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+/* --- 8. GRID: Lưới kiến trúc hiện đại + tọa độ góc + căn trái sắc nét --- */
+body[data-skin="grid"] .hero {
+  text-align: left;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  border-left: 3px solid currentColor;
+  background-image: radial-gradient(rgba(0,0,0,0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+body[data-skin="grid"] .hero::before {
+  content: "[ ARCHIVE // 001 ]";
+  display: inline-block;
+  font-family: monospace;
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  margin-bottom: 14px;
+}
+
+/* --- 9. GALLERY: Triển lãm nghệ thuật + bục trưng bày + khoảng thở lớn --- */
+body[data-skin="gallery"] .hero {
+  padding: 84px 20px 64px;
+}
+body[data-skin="gallery"] .hero::before {
+  content: "EXHIBITION • PRIVATE COLLECTION";
+  display: block;
+  font-size: 10px;
+  letter-spacing: 5px;
+  opacity: 0.6;
+  margin-bottom: 24px;
+}
+body[data-skin="gallery"] .memories-title {
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(0,0,0,0.15);
+  display: inline-block;
+}
+
+/* --- 10. SQUARE: Khối vuông hiện đại + khung hình học sắc cạnh --- */
+body[data-skin="square"] .hero {
+  max-width: 680px;
+  margin: 24px auto;
+  padding: 44px 28px;
+  border: 2px solid currentColor;
+  box-shadow: 8px 8px 0px rgba(0,0,0,0.12);
+}
+body[data-skin="square"] .hero::before {
+  content: "■ ■ □";
+  display: block;
+  font-size: 12px;
+  letter-spacing: 6px;
+  margin-bottom: 14px;
+}
+
+/* --- 11. MAGAZINE: Bìa tạp chí thời trang + số phát hành lớn phía sau --- */
+body[data-skin="magazine"] .hero {
+  position: relative;
+  padding: 64px 20px 44px;
+}
+body[data-skin="magazine"] .hero::before {
+  content: "LOVE & LIFE";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(42px, 9vw, 88px);
+  font-weight: 900;
+  letter-spacing: 8px;
+  opacity: 0.06;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body[data-skin="magazine"] .memories-title {
+  position: relative;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
