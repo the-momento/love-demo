@@ -1476,3 +1476,339 @@ body[data-skin="magazine"] .memory-caption { border-top: none; padding-top: 0; m
   body[data-skin="magazine"] .memory-card:nth-child(even) .memory-media-grid,
   body[data-skin="magazine"] .memory-card:nth-child(even) .story-carousel-wrapper { order: 0; }
 }
+/* =========================================================
+   NÂNG CẤP TOÀN DIỆN BỐ CỤC & PHỤ TRỢ CHO 3 CHẾ ĐỘ:
+   1. pastel (Kẹo Ngọt): Sổ tay sticker nghiêng góc + băng dính
+   2. botanical (Vườn Xanh): Khung vòm cửa kính + nhánh lá trang trí
+   3. royal (Hoàng Gia): Đại sảnh nhung tối + khung vàng kép + vương miện
+   ========================================================= */
+
+/* Bỏ trục dọc thẳng đứng mặc định để giải phóng bố cục cả 3 chế độ */
+body[data-skin="pastel"] .timeline::before,
+body[data-skin="botanical"] .timeline::before,
+body[data-skin="royal"] .timeline::before {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------
+   1. CHẾ ĐỘ KẸO NGỌT (pastel) — SỔ TAY STICKER & GÓC NGHIÊNG
+   --------------------------------------------------------- */
+body[data-skin="pastel"] {
+  --th-bg: #fff5f8;
+  --th-surface: rgba(255, 245, 248, 0.94);
+  --th-card-top: #ffffff;
+  --th-card-bot: #ffe8f0;
+  --th-text: #4a2c3a;
+  --th-muted: #9c7285;
+  --th-accent: #ff6b9d;
+  --th-border: #ffc2d6;
+}
+
+body[data-skin="pastel"] .timeline {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 44px 32px !important;
+  max-width: 980px !important;
+  padding: 28px 28px 110px !important;
+  align-items: start;
+}
+
+body[data-skin="pastel"] .memory-card,
+body[data-skin="pastel"] .memory-card:nth-child(even) {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 18px 18px 22px !important;
+  border-radius: 32px !important;
+  background: var(--th-card-top) !important;
+  border: 2.5px dashed var(--th-border) !important;
+  box-shadow: 0 14px 30px rgba(255, 107, 157, 0.14) !important;
+  transform: rotate(-1.4deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+/* Cột bên phải xê dịch thấp xuống và nghiêng ngược chiều tạo nhịp vui mắt */
+body[data-skin="pastel"] .memory-card:nth-child(even) {
+  margin-top: 48px !important;
+  transform: rotate(1.5deg);
+}
+
+body[data-skin="pastel"] .memory-card:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.01) !important;
+  box-shadow: 0 22px 40px rgba(255, 107, 157, 0.22) !important;
+}
+
+/* Phụ trợ 1: Miếng băng dính Washi Tape dán chéo trên đỉnh mỗi thẻ */
+body[data-skin="pastel"] .memory-card::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: -12px !important;
+  left: 50% !important;
+  width: 88px !important;
+  height: 22px !important;
+  background: rgba(255, 158, 191, 0.55) !important;
+  border: none !important;
+  border-radius: 4px !important;
+  transform: translateX(-50%) rotate(-3deg) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  z-index: 3;
+}
+
+body[data-skin="pastel"] .memory-card:nth-child(even)::before {
+  background: rgba(162, 210, 255, 0.6) !important;
+  transform: translateX(-50%) rotate(3deg) !important;
+}
+
+/* Phụ trợ 2: Sticker kẹo ngọt / trái tim nổi ở góc dưới phải */
+body[data-skin="pastel"] .memory-card::after {
+  content: "🍬";
+  position: absolute;
+  bottom: -12px;
+  right: 18px;
+  font-size: 22px;
+  background: #ffffff;
+  border: 2px solid var(--th-border);
+  border-radius: 999px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(255, 107, 157, 0.18);
+}
+
+body[data-skin="pastel"] .memory-card:nth-child(even)::after {
+  content: "🎀";
+}
+
+body[data-skin="pastel"] .memory-media-grid img,
+body[data-skin="pastel"] .memory-media-grid video {
+  border-radius: 22px !important;
+}
+
+body[data-skin="pastel"] .memory-date-tag,
+body[data-skin="pastel"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static !important;
+  display: inline-block;
+  margin-bottom: 10px;
+  background: var(--th-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 4px 14px !important;
+  font-size: 11px;
+}
+
+@media (max-width: 768px) {
+  body[data-skin="pastel"] .timeline {
+    grid-template-columns: 1fr !important;
+    gap: 38px !important;
+    padding: 18px 18px 90px !important;
+  }
+  body[data-skin="pastel"] .memory-card:nth-child(even) {
+    margin-top: 0 !important;
+  }
+}
+
+/* ---------------------------------------------------------
+   2. CHẾ ĐỘ VƯỜN XANH (botanical) — KHUNG VÒM KÍNH & LÁ CÂY
+   --------------------------------------------------------- */
+body[data-skin="botanical"] {
+  --th-bg: #f1f5ef;
+  --th-surface: rgba(241, 245, 239, 0.94);
+  --th-card-top: #fbfdf9;
+  --th-card-bot: #e3ece0;
+  --th-text: #1f3326;
+  --th-muted: #5c7564;
+  --th-accent: #3b6e4c;
+  --th-border: #bfd1c2;
+}
+
+body[data-skin="botanical"] .timeline {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 56px !important;
+  max-width: 920px !important;
+  padding: 20px 28px 110px !important;
+}
+
+/* Thẻ xê dịch lệch hẳn sang trái và phải như lối đi dạo trong vườn */
+body[data-skin="botanical"] .memory-card {
+  width: 74% !important;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+  padding: 22px 22px 26px !important;
+  border-radius: 180px 180px 24px 24px !important;
+  background: var(--th-card-top) !important;
+  border: 1.5px solid var(--th-border) !important;
+  box-shadow: 0 18px 40px rgba(31, 51, 38, 0.08) !important;
+  text-align: center;
+}
+
+body[data-skin="botanical"] .memory-card:nth-child(even) {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+/* Biến khung ảnh thành vòm cửa kính nhìn ra khu vườn */
+body[data-skin="botanical"] .memory-media-grid img,
+body[data-skin="botanical"] .memory-media-grid video,
+body[data-skin="botanical"] .story-card {
+  border-radius: 165px 165px 14px 14px !important;
+  max-height: 520px;
+}
+
+/* Phụ trợ 1: Nhánh lá thực vật mọc trên đỉnh vòm */
+body[data-skin="botanical"] .memory-card::before {
+  content: "🌿" !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute !important;
+  top: -16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 34px !important;
+  height: 34px !important;
+  background: var(--th-bg) !important;
+  border: 1.5px solid var(--th-border) !important;
+  border-radius: 999px !important;
+  font-size: 16px;
+  z-index: 3;
+}
+
+/* Phụ trợ 2: Dấu ấn hoa cỏ dưới đáy thẻ */
+body[data-skin="botanical"] .memory-card::after {
+  content: "— ❀ —";
+  display: block;
+  margin-top: 12px;
+  color: var(--th-accent);
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  opacity: 0.7;
+}
+
+body[data-skin="botanical"] .memory-date-tag,
+body[data-skin="botanical"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static !important;
+  display: inline-block;
+  margin: 14px auto 4px !important;
+  background: var(--th-card-bot) !important;
+  color: var(--th-accent) !important;
+  border: 1px solid var(--th-border) !important;
+  border-radius: 999px !important;
+}
+
+@media (max-width: 768px) {
+  body[data-skin="botanical"] .timeline {
+    padding: 16px 14px 90px !important;
+    gap: 44px !important;
+  }
+  body[data-skin="botanical"] .memory-card,
+  body[data-skin="botanical"] .memory-card:nth-child(even) {
+    width: 100% !important;
+    border-radius: 130px 130px 20px 20px !important;
+    padding: 16px 16px 20px !important;
+  }
+  body[data-skin="botanical"] .memory-media-grid img,
+  body[data-skin="botanical"] .memory-media-grid video {
+    border-radius: 115px 115px 12px 12px !important;
+  }
+}
+
+/* ---------------------------------------------------------
+   3. CHẾ ĐỘ HOÀNG GIA (royal) — ĐẠI SẢNH ĐÊM & KHUNG VÀNG KÉP
+   --------------------------------------------------------- */
+body[data-skin="royal"] {
+  --th-bg: #120e18;
+  --th-surface: rgba(24, 18, 33, 0.94);
+  --th-card-top: #1c1526;
+  --th-card-bot: #15101d;
+  --th-text: #f7eedc;
+  --th-muted: #b8a88a;
+  --th-accent: #e5b95c;
+  --th-border: #cfa046;
+}
+
+body[data-skin="royal"] .timeline {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 36px 28px !important;
+  max-width: 1020px !important;
+  padding: 28px 28px 110px !important;
+}
+
+body[data-skin="royal"] .memory-card,
+body[data-skin="royal"] .memory-card:nth-child(even) {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 24px 20px 22px !important;
+  border-radius: 6px !important;
+  background: linear-gradient(160deg, #22192e 0%, #140f1c 100%) !important;
+  border: 1.5px solid var(--th-border) !important;
+  outline: 1px solid rgba(229, 185, 92, 0.35);
+  outline-offset: -7px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(229, 185, 92, 0.08) !important;
+  text-align: center;
+}
+
+/* Cứ mỗi thẻ thứ 3 (1, 4, 7...) sẽ bung rộng thành Khung Tranh Đại Sảnh ở giữa */
+body[data-skin="royal"] .memory-card:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+  padding: 32px 28px 28px !important;
+}
+
+/* Phụ trợ 1: Vương miện vàng đặt trên đỉnh mỗi khung tranh */
+body[data-skin="royal"] .memory-card::before {
+  content: "♛" !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute !important;
+  top: -15px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 34px !important;
+  height: 28px !important;
+  background: #120e18 !important;
+  border: 1px solid var(--th-border) !important;
+  border-radius: 4px !important;
+  color: var(--th-accent) !important;
+  font-size: 15px;
+  z-index: 3;
+}
+
+body[data-skin="royal"] .memory-media-grid img,
+body[data-skin="royal"] .memory-media-grid video {
+  border-radius: 3px !important;
+  border: 1px solid rgba(229, 185, 92, 0.45);
+}
+
+body[data-skin="royal"] .memory-date-tag,
+body[data-skin="royal"] .memory-card:nth-child(even) .memory-date-tag {
+  position: static !important;
+  display: inline-block;
+  margin: 14px auto 6px !important;
+  background: transparent !important;
+  color: var(--th-accent) !important;
+  border-top: 1px solid rgba(229, 185, 92, 0.4) !important;
+  border-bottom: 1px solid rgba(229, 185, 92, 0.4) !important;
+border-left: none !important;
+border-right: none !important;
+border-radius: 0 !important;
+letter-spacing: 0.16em;
+text-transform: uppercase;
+font-size: 11px;
+}
+@media (max-width: 768px) {
+body[data-skin="royal"] .timeline {
+grid-template-columns: 1fr !important;
+gap: 36px !important;
+padding: 20px 14px 90px !important;
+}
+body[data-skin="royal"] .memory-card,
+body[data-skin="royal"] .memory-card:nth-child(even),
+body[data-skin="royal"] .memory-card:nth-child(3n + 1) {
+padding: 22px 16px 20px !important;
+}
+}
