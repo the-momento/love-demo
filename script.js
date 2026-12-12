@@ -2791,8 +2791,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           applyCustomTitlesDirect(t1, t2);
           modal.classList.remove('is-open');
         }
-
-        }
       });
     }
 
