@@ -4,62 +4,122 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quản trị tổng · The Momento</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
   <link href="https://googleapis.com" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f7f1eb; --card: #fffdfb; --soft: #f4ebe4;
-      --text: #302b28; --muted: #8d8178; --accent: #b97867; --border: #e6dcd3;
+      --bg: #f7f1eb;
+      --card: #fffdfb;
+      --soft: #f4ebe4;
+      --text: #302b28;
+      --muted: #8d8178;
+      --accent: #b97867;
+      --border: #e6dcd3;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; padding: 24px 16px 60px; }
+    body { background: var(--bg); color: var(--text); font-family: 'Be Vietnam Pro', system-ui, sans-serif; padding: 24px 16px 60px; }
     .wrap { max-width: 880px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 24px; }
-    header h1 { font-family: 'Playfair Display', serif; font-weight: 500; font-size: 28px; }
+
+    header { text-align: center; margin-bottom: 24px; position: relative; }
+    header h1 { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 28px; }
     header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
     .login-box, .room-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px 20px; box-shadow: 0 6px 20px rgba(80, 60, 45, 0.04);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 6px 20px rgba(80, 60, 45, 0.04);
     }
+
     .login-box { max-width: 360px; margin: 40px auto; text-align: center; }
+
     input, select {
-      padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
-      background: var(--bg); color: var(--text); font: inherit; font-size: 13.5px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
     }
+
     .login-box input { width: 100%; margin: 12px 0; }
+
     .btn {
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s ease, opacity 0.2s ease;
     }
+
     .btn:hover { background: var(--soft); }
     .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
     .btn-primary:hover { opacity: 0.92; background: var(--accent); }
     .btn-danger { color: #c93b3b; border-color: rgba(201, 59, 59, 0.25); }
     .btn-danger:hover { background: #fdf0f0; }
+
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
     .toolbar input { flex: 1; min-width: 200px; background: var(--card); }
     .toolbar select { background: var(--card); cursor: pointer; }
-    .count-tag { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+    .count-tag { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-weight: 600; }
+
     .room-list { display: flex; flex-direction: column; gap: 14px; }
     .room-card { display: flex; flex-direction: column; gap: 12px; }
     .room-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .room-info h3 { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 500; }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .room-info h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 600; }
     .room-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
     .badge {
-      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
-      background: var(--soft); color: var(--accent); border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
     }
+
     .room-controls {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      padding-top: 10px; border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
     }
+
     .mode-select { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--soft); cursor: pointer; }
+
     .hq-toggle {
-      display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px;
-      border: 1px solid var(--border); border-radius: 999px; font-size: 12px;
-      font-weight: 600; cursor: pointer; background: var(--card); user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card);
+      user-select: none;
     }
+
     .hq-toggle input { width: auto; margin: 0; accent-color: var(--accent); cursor: pointer; }
     .hq-toggle.is-vip { border-color: var(--accent); background: var(--soft); color: var(--accent); }
     .status { text-align: center; color: var(--accent); font-size: 13px; margin-top: 10px; }
@@ -84,23 +144,25 @@
         <input type="text" id="searchInput" placeholder="Tìm theo tên hoặc mã link..." />
         <select id="purposeFilter">
           <option value="all">Tất cả phân loại</option>
+          <option value="personal">🌿 Bản thân</option>
           <option value="love">♥ Tình yêu</option>
           <option value="friends">✦ Bạn bè</option>
           <option value="family">⌂ Gia đình & Bé</option>
         </select>
-        <span class="count-tag" id="totalRoomsTag">0 trang</span>
+        <span class="count-tag" id="totalRoomTag">0 trang</span>
+        <button type="button" class="btn" id="logoutBtn">Đăng xuất</button>
       </div>
       <div class="room-list" id="roomList"></div>
     </div>
   </div>
   <script>
-    (function() {
-      var gstaticHost = ['www', 'gstatic', 'com'].join('.');
-      var base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
-      var s1 = document.createElement('script');
+    (function () {
+      const gstaticHost = ['www', 'gstatic', 'com'].join('.');
+      const base = 'https://' + gstaticHost + '/firebasejs/10.12.2/';
+      const s1 = document.createElement('script');
       s1.src = base + 'firebase-app-compat.js';
-      s1.onload = function() {
-        var s2 = document.createElement('script');
+      s1.onload = function () {
+        const s2 = document.createElement('script');
         s2.src = base + 'firebase-firestore-compat.js';
         s2.onload = initAdminPage;
         document.body.appendChild(s2);
@@ -109,23 +171,23 @@
     })();
 
     function initAdminPage() {
-      const MASTER_ADMIN_PIN = "202688";
+      const MASTER_ADMIN_PIN = '202688';
       const firebaseConfig = {
-        apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
-        authDomain: ["kyniem-21bd1", "firebaseapp", "com"].join("."),
-        projectId: "kyniem-21bd1",
-        storageBucket: "kyniem-21bd1.firebasestorage.app",
-        messagingSenderId: "716715878267",
-        appId: "1:716715878267:web:a827038cd2f29082eb7fde"
+        apiKey: 'AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18',
+        authDomain: ['kyniem-21bd1', 'firebaseapp', 'com'].join('.'),
+        projectId: 'kyniem-21bd1',
+        storageBucket: 'kyniem-21bd1.firebasestorage.app',
+        messagingSenderId: '716715878267',
+        appId: '1:716715878267:web:a827038cd2f29082eb7fde'
       };
       const workerHost = ['xoa-anh-kyniem', 'the-momento', 'workers', 'dev'].join('.');
-      const DELETE_WORKER_URL = "https://" + workerHost;
+      const DELETE_WORKER_URL = 'https://' + workerHost;
 
       const SKIN_NAMES = {
         minimal: '✦ Tạp chí',
         editorial: '✦ Tạp chí',
         vibrant: '☀ Thanh xuân',
-        polaroid: '❏ Polaroid',
+        polaroid: '📷 Polaroid',
         cinema: '🎬 Điện ảnh',
         pastel: '🌸 Kẹo ngọt',
         newspaper: '📰 Nhật báo',
@@ -133,15 +195,23 @@
         botanical: '🌿 Vườn xanh',
         royal: '👑 Hoàng gia',
         grid: '⊞ Lưới ảnh',
-        gallery: '❖ Triển lãm',
+        gallery: '🖼 Triển lãm',
         square: '▣ Ảnh vuông',
-        magazine: '◈ Tạp chí số'
-
+        magazine: '❖ Tạp chí số'
       };
-          
+
       firebase.initializeApp(firebaseConfig);
       const db = firebase.firestore();
-      let allRooms = new Array();
+      let allRooms = [];
+      let unsubscribeRooms = null;
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
 
       function unlockAdmin() {
         document.getElementById('loginView').style.display = 'none';
@@ -149,15 +219,33 @@
         loadAllRooms();
       }
 
-      if (sessionStorage.getItem('master_unlocked') === 'true') unlockAdmin();
-
-      document.getElementById('loginBtn').addEventListener('click', () => {
-        if (document.getElementById('masterPinInput').value.trim() === MASTER_ADMIN_PIN) {
+      function attemptLogin() {
+        const pinInput = document.getElementById('masterPinInput');
+        if (pinInput.value.trim() === MASTER_ADMIN_PIN) {
           sessionStorage.setItem('master_unlocked', 'true');
+          document.getElementById('loginStatus').textContent = '';
           unlockAdmin();
         } else {
           document.getElementById('loginStatus').textContent = '❌ Sai mật khẩu quản trị tổng!';
         }
+      }
+
+      if (sessionStorage.getItem('master_unlocked') === 'true') unlockAdmin();
+
+      document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+      document.getElementById('masterPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptLogin();
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        sessionStorage.removeItem('master_unlocked');
+        if (typeof unsubscribeRooms === 'function') {
+          unsubscribeRooms();
+          unsubscribeRooms = null;
+        }
+        document.getElementById('masterPinInput').value = '';
+        document.getElementById('adminView').style.display = 'none';
+        document.getElementById('loginView').style.display = 'block';
       });
 
       function getBaseUrl() {
@@ -176,14 +264,14 @@
         const kw = document.getElementById('searchInput').value.trim().toLowerCase();
         const pFilter = document.getElementById('purposeFilter').value;
 
-        const filtered = allRooms.filter(r => {
-          const matchText = (r.name1 + ' ' + r.name2 + ' ' + r.id).toLowerCase().includes(kw);
+        const filtered = allRooms.filter((r) => {
+          const matchText = ((r.name1 || '') + ' ' + (r.name2 || '') + ' ' + r.id).toLowerCase().includes(kw);
           const rPurpose = r.purpose || 'love';
-          const matchPurpose = (pFilter === 'all') || (rPurpose === pFilter);
+          const matchPurpose = pFilter === 'all' || rPurpose === pFilter;
           return matchText && matchPurpose;
         });
 
-        document.getElementById('totalRoomsTag').textContent = filtered.length + ' trang';
+        document.getElementById('totalRoomTag').textContent = filtered.length + ' trang';
         listEl.innerHTML = '';
 
         if (filtered.length === 0) {
@@ -191,63 +279,71 @@
           return;
         }
 
-        filtered.forEach(room => {
+        const frag = document.createDocumentFragment();
+
+        filtered.forEach((room) => {
           const fullLink = getBaseUrl() + '?id=' + encodeURIComponent(room.id);
           const createdStr = room.createdAt ? new Date(room.createdAt.toMillis()).toLocaleDateString('vi-VN') : 'Không rõ';
           const isHQ = Boolean(room.highQuality);
           const allowSkins = room.allowAllSkins !== false;
           const modeVal = getModeKey(room);
           const skinText = SKIN_NAMES[room.skin] || '✦ Tạp chí';
+          const isPersonal = room.purpose === 'personal';
+          const displayTitle = isPersonal
+            ? escapeHtml(room.name1 || '?')
+            : escapeHtml(room.name1 || '?') + ' · ' + escapeHtml(room.name2 || '?');
 
           const card = document.createElement('div');
           card.className = 'room-card';
           card.innerHTML =
             '<div class="room-top">' +
               '<div class="room-info">' +
-                '<h3>' + (room.name1 || '?') + ' · ' + (room.name2 || '?') + '</h3>' +
-                '<div class="room-meta">Mã: <strong>' + room.id + '</strong> · Tạo: ' + createdStr + ' · PIN khách: <strong>' + (room.adminPin || 'Trống') + '</strong></div>' +
-                '<div class="badge-row"><span class="badge">Giao diện: ' + skinText + '</span></div>' +
+                '<h3>' + displayTitle + '</h3>' +
+                '<div class="room-meta">Mã: <strong>' + escapeHtml(room.id) + '</strong> · Tạo: ' + escapeHtml(createdStr) + ' · PIN khách: <strong>' + escapeHtml(room.adminPin || 'Trống') + '</strong></div>' +
+                '<div class="badge-row"><span class="badge">Giao diện: ' + escapeHtml(skinText) + '</span></div>' +
               '</div>' +
-              '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
-                '<a class="btn btn-primary" href="' + fullLink + '" target="_blank">Mở trang</a>' +
+              '<div class="room-actions">' +
+                '<a class="btn btn-primary" href="' + escapeHtml(fullLink) + '" target="_blank" rel="noopener">Mở trang</a>' +
                 '<button type="button" class="btn copy-btn">Copy link</button>' +
                 '<button type="button" class="btn edit-btn">Đổi tên / Pass</button>' +
                 '<button type="button" class="btn btn-danger del-btn">Xóa hẳn</button>' +
               '</div>' +
             '</div>' +
-                     '<div class="room-controls">' +
-            '<select class="mode-select" title="Chuyển đổi hành trình không mất ảnh">' +
-              '<option value="love:basic"' + (modeVal === 'love:basic' ? ' selected' : '') + '>♥ Tình yêu</option>' +
-              '<option value="friends:basic"' + (modeVal === 'friends:basic' ? ' selected' : '') + '>✦ Bạn bè</option>' +
-              '<option value="family:married"' + (modeVal === 'family:married' ? ' selected' : '') + '>⌂ Tổ ấm nhỏ</option>' +
-              '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
-              '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
-            '</select>' +
-            
-            '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 13 giao diện">' +
-              '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 13 giao diện' +
-            '</label>' +
-            '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
-              '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
-            '</label>' +
-          '</div>';
-        card.querySelector('.mode-select').addEventListener('change', async function () {
-          const parts = this.value.split(':');
-          this.disabled = true;
-          try {
-            await db.collection('rooms').doc(room.id).update({ purpose: parts[0], tier: parts[1] });
-          } catch (err) {
-            alert('Lỗi đổi hành trình: ' + err.message);
-          } finally {
-            this.disabled = false;
-          }
-        });
-               const toggles = card.querySelectorAll('.hq-toggle');
-        card.querySelector('.skin-chk').addEventListener('change', async function () {
-          const checked = this.checked;
-          this.disabled = true;
+            '<div class="room-controls">' +
+              '<select class="mode-select" title="Chuyển đổi hành trình không mất ảnh">' +
+                '<option value="personal:basic"' + (modeVal === 'personal:basic' ? ' selected' : '') + '>🌿 Bản thân</option>' +
+                '<option value="love:basic"' + (modeVal === 'love:basic' ? ' selected' : '') + '>♥ Tình yêu</option>' +
+                '<option value="friends:basic"' + (modeVal === 'friends:basic' ? ' selected' : '') + '>✦ Bạn bè</option>' +
+                '<option value="family:married"' + (modeVal === 'family:married' ? ' selected' : '') + '>⌂ Tổ ấm nhỏ</option>' +
+                '<option value="family:baby"' + (modeVal === 'family:baby' ? ' selected' : '') + '>🍼 Nhật ký Bé</option>' +
+                '<option value="family:extended"' + (modeVal === 'family:extended' ? ' selected' : '') + '>❖ Đại gia đình</option>' +
+              '</select>' +
+              '<label class="hq-toggle' + (allowSkins ? ' is-vip' : '') + '" title="Tích để cho phép khách đổi cả 13 giao diện">' +
+                '<input type="checkbox" class="skin-chk"' + (allowSkins ? ' checked' : '') + ' /> 13 giao diện' +
+              '</label>' +
+              '<label class="hq-toggle' + (isHQ ? ' is-vip' : '') + '" title="Tích để tắt nén ảnh, lưu ảnh gốc 100%">' +
+                '<input type="checkbox" class="hq-chk"' + (isHQ ? ' checked' : '') + ' /> Ảnh gốc' +
+              '</label>' +
+            '</div>';
+          card.querySelector('.mode-select').addEventListener('change', async function () {
+            const [newPurpose, newTier] = this.value.split(':');
+            this.disabled = true;
+            try {
+              const payload = { purpose: newPurpose, tier: newTier };
+              if (newPurpose === 'personal') payload.name2 = 'Me';
+              await db.collection('rooms').doc(room.id).update(payload);
+            } catch (err) {
+              alert('Lỗi đổi hành trình: ' + err.message);
+            } finally {
+              this.disabled = false;
+            }
+          });
 
-           
+          const toggles = card.querySelectorAll('.hq-toggle');
+
+          card.querySelector('.skin-chk').addEventListener('change', async function () {
+            const checked = this.checked;
+            this.disabled = true;
             try {
               await db.collection('rooms').doc(room.id).update({ allowAllSkins: checked });
               toggles[0].classList.toggle('is-vip', checked);
@@ -281,53 +377,80 @@
           });
 
           card.querySelector('.edit-btn').addEventListener('click', async () => {
-            const n1 = prompt('Tên 1:', room.name1 || '');
+            const n1 = prompt(isPersonal ? 'Tên hiển thị:' : 'Tên 1:', room.name1 || '');
             if (n1 === null) return;
-            const n2 = prompt('Tên 2:', room.name2 || '');
-            if (n2 === null) return;
+            let n2 = 'Me';
+            if (!isPersonal) {
+              n2 = prompt('Tên 2:', room.name2 || '');
+              if (n2 === null) return;
+            }
             const pin = prompt('Mật khẩu quản trị của link này:', room.adminPin || '');
             if (pin === null) return;
-            await db.collection('rooms').doc(room.id).update({
-              name1: n1.trim(), name2: n2.trim(), adminPin: pin.trim()
-            });
-            alert('✅ Đã cập nhật thông tin!');
-          });
-
-          card.querySelector('.del-btn').addEventListener('click', async function () {
-            if (!confirm('Xóa vĩnh viễn trang "' + room.name1 + ' · ' + room.name2 + '" cùng toàn bộ ảnh/video?')) return;
-            this.disabled = true; this.textContent = 'Đang xóa...';
             try {
-              const memSnap = await db.collection('rooms').doc(room.id).collection('memories').get();
-              const cloudItems = new Array();
-              const batch = db.batch();
-              memSnap.forEach(doc => {
-                const d = doc.data();
-                if (Array.isArray(d.media)) d.media.forEach(m => { if (m.publicId) cloudItems.push(m); });
-                batch.delete(doc.ref);
+              await db.collection('rooms').doc(room.id).update({
+                name1: n1.trim(),
+                name2: n2.trim(),
+                adminPin: pin.trim()
               });
-              if (cloudItems.length > 0 && room.adminPin) {
-                await fetch(DELETE_WORKER_URL, {
-                  method: 'POST', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ pin: room.adminPin, items: cloudItems, roomId: room.id })
-                });
-              }
-              await batch.commit();
-              await db.collection('rooms').doc(room.id).delete();
+              alert('✅ Đã cập nhật thông tin!');
             } catch (err) {
-              alert('Lỗi khi xóa: ' + err.message);
-              this.disabled = false; this.textContent = 'Xóa hẳn';
+              alert('Lỗi cập nhật: ' + err.message);
             }
           });
 
-          listEl.appendChild(card);
+          card.querySelector('.del-btn').addEventListener('click', async function () {
+            const roomLabel = isPersonal ? (room.name1 || room.id) : ((room.name1 || '') + ' · ' + (room.name2 || ''));
+            if (!confirm('Xóa vĩnh viễn trang "' + roomLabel + '" cùng toàn bộ ảnh/video?')) return;
+            this.disabled = true;
+            this.textContent = 'Đang xóa...';
+            try {
+              const memSnap = await db.collection('rooms').doc(room.id).collection('memories').get();
+              const cloudItems = [];
+              const docRefs = [];
+              memSnap.forEach((doc) => {
+                const d = doc.data();
+                if (Array.isArray(d.media)) {
+                  d.media.forEach((m) => { if (m.publicId) cloudItems.push(m); });
+                }
+                docRefs.push(doc.ref);
+              });
+
+              if (cloudItems.length > 0 && room.adminPin) {
+                await fetch(DELETE_WORKER_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ pin: room.adminPin, items: cloudItems, roomId: room.id })
+                });
+              }
+
+              for (let i = 0; i < docRefs.length; i += 400) {
+                const batch = db.batch();
+                docRefs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+                await batch.commit();
+              }
+
+              await db.collection('rooms').doc(room.id).delete();
+            } catch (err) {
+              alert('Lỗi khi xóa: ' + err.message);
+              this.disabled = false;
+              this.textContent = 'Xóa hẳn';
+            }
+          });
+
+          frag.appendChild(card);
         });
+
+        listEl.appendChild(frag);
       }
 
       function loadAllRooms() {
-        db.collection('rooms').orderBy('createdAt', 'desc').onSnapshot(snap => {
-          allRooms = new Array();
-          snap.forEach(doc => allRooms.push(Object.assign({ id: doc.id }, doc.data())));
+        if (typeof unsubscribeRooms === 'function') unsubscribeRooms();
+        unsubscribeRooms = db.collection('rooms').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+          allRooms = [];
+          snap.forEach((doc) => allRooms.push(Object.assign({ id: doc.id }, doc.data())));
           renderRooms();
+        }, (err) => {
+          alert('Không tải được danh sách phòng: ' + err.message);
         });
       }
 
