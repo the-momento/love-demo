@@ -1,7 +1,7 @@
 // === 1. CẤU HÌNH FIREBASE & CLOUDINARY ===
 const firebaseConfig = {
   apiKey: "AIzaSyAjjvWJQSGETmNqJMriJZp7x7EHwd9R18",
-  authDomain: "kyniem-21bd1.firebaseapp.com",
+  authDomain: "https://firebaseapp.com",
   projectId: "kyniem-21bd1",
   storageBucket: "kyniem-21bd1.firebasestorage.app",
   messagingSenderId: "716715878267",
@@ -11,8 +11,8 @@ const firebaseConfig = {
 
 const CLOUDINARY_CLOUD_NAME = "r4j878km";
 const CLOUDINARY_UPLOAD_PRESET = "kyniem";
+const DELETE_WORKER_URL = "https://workers.dev";
 let activeAdminPin = "";
-const DELETE_WORKER_URL = "https://xoa-anh-kyniem.the-momento.workers.dev";
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
@@ -23,75 +23,20 @@ let currentRoomId = (urlParams.get('id') || '').trim();
 const roomRef = currentRoomId ? db.collection('rooms').doc(currentRoomId) : null;
 const memoriesCol = roomRef ? roomRef.collection('memories') : null;
 
-// === CẤU HÌNH 4 LỚP ĐA MẪU (PURPOSE / TIER / SKIN / FORMAT) ===
+// === CẤU HÌNH ĐA MẪU (PURPOSE / TIER / SKIN / CUSTOM TITLES) ===
 let currentRoomConfig = {
-  purpose: 'love',   // 'love' | 'friends' | 'family'
-  tier: 'basic',     // 'basic' | 'married' | 'baby'
-  skin: 'minimal'    // 1 trong 13 giao diện độc bản
+  purpose: 'love',
+  tier: 'basic',
+  skin: 'minimal',
+  customCoverTitle: '',
+  customHeroTitle: ''
 };
 
-function applyRoomConfig(rawData = {}) {
-  const validSkins = [
-    'minimal', 'vibrant', 'polaroid', 'cinema', 'pastel',
-    'newspaper', 'sunset', 'botanical', 'royal', 'grid',
-    'gallery', 'square', 'magazine'
-  ];
-    currentRoomConfig = {
-    purpose: ['love', 'friends', 'family', 'personal'].includes(rawData.purpose) ? rawData.purpose : 'love',
-    tier: ['basic', 'married', 'baby', 'extended'].includes(rawData.tier) ? rawData.tier : 'basic',
-    skin: validSkins.includes(rawData.skin) ? rawData.skin : 'minimal',
-    customCoverTitle: (rawData.customCoverTitle || '').trim(),
-    customHeroTitle: (rawData.customHeroTitle || '').trim()
-  };
-  document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
-  document.body.setAttribute('data-tier', currentRoomConfig.tier);
-  document.body.setAttribute('data-skin', currentRoomConfig.skin);
-}
-
-applyRoomConfig();
-
-
-function createRoomSlug(n1, n2) {
-  const clean = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const rand = Math.random().toString(36).substring(2, 6);
-  return (clean(n1) + '-' + clean(n2) + '-' + rand).replace(/^-+/, '');
-}
-
-// === 2. TRANG BÌA & NHẠC NỀN ===
-const cover = document.getElementById('cover');
-const openButton = document.getElementById('openButton');
-const memories = document.getElementById('memories');
-const bgMusic = document.getElementById('bgMusic');
-const musicButton = document.getElementById('musicButton');
-
-let currentMusicUrl = 'audio/music.mp3';
-let isMusicPlaying = false;
-
-function setMusicIcon(isPlaying) {
-  musicButton.textContent = isPlaying ? '🔊' : '🔇';
-  musicButton.setAttribute('aria-label', isPlaying ? 'Tắt nhạc' : 'Bật nhạc');
-}
-
-function playBackgroundMusic() {
-  if (!bgMusic.src) bgMusic.src = currentMusicUrl;
-  bgMusic.play().then(() => {
-    isMusicPlaying = true;
-    setMusicIcon(true);
-  }).catch(() => {
-    isMusicPlaying = false;
-    setMusicIcon(false);
-  });
-}
-
-function toggleMusic() {
-  if (isMusicPlaying) {
-    bgMusic.pause();
-    isMusicPlaying = false;
-    setMusicIcon(false);
-  } else {
-    playBackgroundMusic();
-  }
-}
+const VALID_SKINS = [
+  'minimal', 'vibrant', 'polaroid', 'cinema', 'pastel',
+  'newspaper', 'sunset', 'botanical', 'royal', 'grid',
+  'gallery', 'square', 'magazine'
+];
 
 const PURPOSE_TEMPLATES = {
   love: {
@@ -120,39 +65,189 @@ const PURPOSE_TEMPLATES = {
     heroEyebrow: 'OUR FAMILY CHRONICLE',
     heroTitle: 'Từng <em>dấu chân</em> lớn khôn mỗi ngày',
     ending: 'Gia đình là nơi bình yên nhất để trở về... ⌂'
+  },
+  personal: {
+    icon: '◈',
+    eyebrow: 'NHẬT KÝ THANH XUÂN CÁ NHÂN',
+    coverTitle: 'Every <em>chapter</em> of me',
+    coverTag: 'LƯU GIỮ TỪNG MẢNH GHÉP CỦA RIÊNG TÔI',
+    heroEyebrow: 'MY PERSONAL ARCHIVE',
+    heroTitle: 'Góc <em>kỷ niệm</em> của tôi',
+    ending: 'Mỗi ngày trôi qua đều là một chương đáng nhớ... ◈'
   }
 };
 
-function applyPurposeTexts() {
-  const p = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig.purpose) || 'love';
+const DEFAULT_HERO_HTML = {
+  basic: 'Vài <em>kỷ niệm</em> của hai bọn mình',
+  married: 'Cùng đi qua những<em> tháng năm hạnh phúc</em>',
+  extended: 'Cùng lưu giữ những<em> tháng năm sum vầy</em>'
+};
 
+function formatUserTypedTitle(text) {
+  if (!text) return '';
+  const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (/\*[^*]+\*/.test(safe)) {
+    return safe.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  }
+  const commaIdx = safe.indexOf(',');
+  if (commaIdx !== -1 && commaIdx < safe.length - 1) {
+    return `${safe.slice(0, commaIdx + 1)}<em>${safe.slice(commaIdx + 1)}</em>`;
+  }
+  return safe;
+}
+
+function applyCustomTitlesDirect(t1, t2) {
+  const purpose = currentRoomConfig.purpose || 'love';
+  const tier = currentRoomConfig.tier || 'basic';
+
+  const coverEl = document.querySelector('.cover-title');
+  if (coverEl) {
+    if (t1 && t1.trim()) {
+      coverEl.innerHTML = formatUserTypedTitle(t1.trim());
+    } else if (purpose === 'personal') {
+      coverEl.innerHTML = 'Every <em>chapter</em> of me';
+    }
+  }
+
+  const heroEl = document.querySelector('.memories-title');
+  if (!heroEl) return;
+
+  if (t2 && t2.trim()) {
+    heroEl.innerHTML = formatUserTypedTitle(t2.trim());
+  } else if (purpose === 'personal') {
+    heroEl.innerHTML = 'Góc <em>kỷ niệm</em> của tôi';
+  } else if (purpose !== 'friends' && DEFAULT_HERO_HTML[tier]) {
+    heroEl.innerHTML = DEFAULT_HERO_HTML[tier];
+  }
+}
+
+let lastAppliedFavicon = '';
+function updateRoomFavicon() {
+  if (!currentRoomId) return;
+  let logoFile = 'logo/yeu.png';
+  if (currentRoomConfig.purpose === 'friends') logoFile = 'logo/fr.png';
+  else if (currentRoomConfig.purpose === 'personal') logoFile = 'logo/me.png';
+  else if (currentRoomConfig.purpose === 'family') {
+    if (currentRoomConfig.tier === 'baby') logoFile = 'logo/be.png';
+    else if (currentRoomConfig.tier === 'extended') logoFile = 'logo/biggd.png';
+    else logoFile = 'logo/gdnho.png';
+  }
+  if (lastAppliedFavicon === logoFile) return;
+  lastAppliedFavicon = logoFile;
+
+  document.querySelectorAll("link[rel*='icon']").forEach((el) => el.remove());
+  const newFav = document.createElement('link');
+  newFav.rel = 'icon';
+  newFav.type = 'image/png';
+  newFav.href = logoFile + '?v=3';
+  document.head.appendChild(newFav);
+}
+
+function applyRoomConfig(rawData = {}) {
+  currentRoomConfig = {
+    purpose: ['love', 'friends', 'family', 'personal'].includes(rawData.purpose) ? rawData.purpose : 'love',
+    tier: ['basic', 'married', 'baby', 'extended'].includes(rawData.tier) ? rawData.tier : 'basic',
+    skin: VALID_SKINS.includes(rawData.skin) ? rawData.skin : 'minimal',
+    customCoverTitle: (rawData.customCoverTitle || '').trim(),
+    customHeroTitle: (rawData.customHeroTitle || '').trim()
+  };
+  document.body.setAttribute('data-purpose', currentRoomConfig.purpose);
+  document.body.setAttribute('data-tier', currentRoomConfig.tier);
+  document.body.setAttribute('data-skin', currentRoomConfig.skin);
+  updateRoomFavicon();
+}
+
+applyRoomConfig();
+
+function createRoomSlug(n1, n2) {
+  const clean = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const rand = Math.random().toString(36).substring(2, 6);
+  return (clean(n1) + '-' + clean(n2) + '-' + rand).replace(/^-+/, '');
+}
+
+// === 2. TRANG BÌA & NHẠC NỀN ===
+const cover = document.getElementById('cover');
+const openButton = document.getElementById('openButton');
+const memories = document.getElementById('memories');
+const bgMusic = document.getElementById('bgMusic');
+const musicButton = document.getElementById('musicButton');
+
+let currentMusicUrl = 'audio/music.mp3';
+let isMusicPlaying = false;
+
+function setMusicIcon(isPlaying) {
+  if (!musicButton) return;
+  musicButton.textContent = isPlaying ? '🔊' : '🔇';
+  musicButton.setAttribute('aria-label', isPlaying ? 'Tắt nhạc' : 'Bật nhạc');
+}
+
+function playBackgroundMusic() {
+  if (!bgMusic) return;
+  if (!bgMusic.src) bgMusic.src = currentMusicUrl;
+  bgMusic.play().then(() => {
+    isMusicPlaying = true;
+    setMusicIcon(true);
+  }).catch(() => {
+    isMusicPlaying = false;
+    setMusicIcon(false);
+  });
+}
+
+function toggleMusic() {
+  if (isMusicPlaying) {
+    bgMusic.pause();
+    isMusicPlaying = false;
+    setMusicIcon(false);
+  } else {
+    playBackgroundMusic();
+  }
+}
+
+function applyPurposeTexts() {
+  const p = currentRoomConfig.purpose || 'love';
   const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
   const setHtml = (sel, val) => { const el = document.querySelector(sel); if (el) el.innerHTML = val; };
   const setText = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
+
   setText('.eyebrow', tpl.eyebrow);
   setHtml('.cover-title', tpl.coverTitle);
   setText('.cover-footer-tag', tpl.coverTag);
   setText('.hero-eyebrow', tpl.heroEyebrow);
   setHtml('.memories-title', tpl.heroTitle);
   setText('.ending', tpl.ending);
+
+  applyCustomTitlesDirect(currentRoomConfig.customCoverTitle, currentRoomConfig.customHeroTitle);
 }
 
 function applyCoupleNames(name1, name2) {
+  window.currentRoomName1 = (name1 || '').trim();
+  window.currentRoomName2 = (name2 || '').trim();
   applyPurposeTexts();
-  const p = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig.purpose) || 'love';
+
+  const p = currentRoomConfig.purpose || 'love';
+  const topbarNamesEl = document.querySelector('.topbar-names');
+  if (!topbarNamesEl) return;
+
+  if (p === 'personal') {
+    topbarNamesEl.innerHTML = '';
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = window.currentRoomName1;
+    topbarNamesEl.appendChild(nameSpan);
+    document.title = (window.currentRoomName1 || 'My Space') + ' — The Momento';
+    return;
+  }
 
   const tpl = PURPOSE_TEMPLATES[p] || PURPOSE_TEMPLATES.love;
-  const topbarNamesEl = document.querySelector('.topbar-names');
-  if (topbarNamesEl && name1 && name2) {
+  if (window.currentRoomName1 && window.currentRoomName2) {
     topbarNamesEl.innerHTML = '';
-    topbarNamesEl.appendChild(document.createTextNode(name1 + ' '));
+    topbarNamesEl.appendChild(document.createTextNode(window.currentRoomName1 + ' '));
     const iconSpan = document.createElement('span');
     iconSpan.textContent = tpl.icon;
     topbarNamesEl.appendChild(iconSpan);
-    topbarNamesEl.appendChild(document.createTextNode(' ' + name2));
+    topbarNamesEl.appendChild(document.createTextNode(' ' + window.currentRoomName2));
+    document.title = `${window.currentRoomName1} ${tpl.icon} ${window.currentRoomName2} — The Momento`;
   }
 }
-
 
 function enterStoryScreen() {
   cover.classList.add('opened');
@@ -162,8 +257,7 @@ function enterStoryScreen() {
   playBackgroundMusic();
   setTimeout(() => { cover.style.display = 'none'; }, 950);
 }
-
-// === POPUP KHỞI TẠO TRANG KỶ NIỆM LÃNG MẠN ===
+// === POPUP KHỞI TẠO TRANG KỶ NIỆM ===
 const setupBackdrop = document.createElement('div');
 setupBackdrop.className = 'modal-backdrop';
 
@@ -175,10 +269,11 @@ setupBox.innerHTML =
     '<button type="button" class="modal-close" id="closeSetupBtn" style="position:absolute;right:0;">X</button>' +
   '</div>' +
   '<p class="setup-subtitle" id="setupModalSub">Chọn mục đích không gian lưu trữ của bạn:</p>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;" id="purposePicker">' +
+  '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;" id="purposePicker">' +
     '<button type="button" class="purpose-opt active" data-val="love" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--th-accent);background:var(--th-soft);color:var(--th-accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">♥ Tình yêu</button>' +
     '<button type="button" class="purpose-opt" data-val="friends" style="padding:8px 4px;border-radius:10px;border:1px solid var(--th-border);background:var(--th-card);color:var(--th-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">✦ Bạn bè</button>' +
     '<button type="button" class="purpose-opt" data-val="family" style="padding:8px 4px;border-radius:10px;border:1px solid var(--th-border);background:var(--th-card);color:var(--th-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">⌂ Gia đình</button>' +
+    '<button type="button" class="purpose-opt" data-val="personal" style="padding:8px 4px;border-radius:10px;border:1px solid var(--th-border);background:var(--th-card);color:var(--th-text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;">◈ Bản thân</button>' +
   '</div>' +
   '<div id="familySubPicker" style="display:none;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:14px;padding:6px;border-radius:10px;background:var(--th-soft);border:1px dashed var(--th-border);">' +
     '<button type="button" class="fam-sub-opt active" data-tier="married" style="padding:6px 4px;border-radius:8px;border:1.5px solid var(--th-accent);background:var(--th-card);color:var(--th-accent);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;">⌂ Tổ ấm nhỏ</button>' +
@@ -187,7 +282,17 @@ setupBox.innerHTML =
   '</div>' +
   '<form id="setupCoupleForm">' +
     '<div class="form-group"><label id="setupLabel1">Tên của bạn</label><input type="text" id="setupName1" placeholder="Ví dụ: Minh Anh" required /></div>' +
-    '<div class="form-group"><label id="setupLabel2">Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
+    '<div class="form-group" id="setupName2Group"><label id="setupLabel2">Tên người ấy</label><input type="text" id="setupName2" placeholder="Ví dụ: Hoàng Nam" required /></div>' +
+    '<div id="customTitlesBox" class="custom-titles-box">' +
+      '<div class="ct-field">' +
+        '<div class="ct-head"><label for="initCoverTitleInput">Tiêu đề trang bìa (tùy chọn)</label><span id="initCoverCount">0/30</span></div>' +
+        '<input type="text" id="initCoverTitleInput" maxlength="30" placeholder="Mặc định: Little Moments, Bigger Love.">' +
+      '</div>' +
+      '<div class="ct-field">' +
+        '<div class="ct-head"><label for="initHeroTitleInput">Tiêu đề trang kỷ niệm (tùy chọn)</label><span id="initHeroCount">0/42</span></div>' +
+        '<input type="text" id="initHeroTitleInput" maxlength="42" placeholder="Mặc định: Vài kỷ niệm của hai đứa nhóc">' +
+      '</div>' +
+    '</div>' +
     '<div class="form-group"><label>Mật khẩu quản trị riêng</label><input type="password" id="setupPinInput" placeholder="Dùng để thêm/xóa bài, đổi nhạc & ngày..." required /></div>' +
     '<button type="submit" class="submit-btn" id="setupSubmitBtn">Tạo không gian kỷ niệm</button>' +
   '</form>' +
@@ -196,17 +301,44 @@ setupBox.innerHTML =
 setupBackdrop.appendChild(setupBox);
 document.body.appendChild(setupBackdrop);
 
+const initCoverInp = document.getElementById('initCoverTitleInput');
+const initHeroInp = document.getElementById('initHeroTitleInput');
+if (initCoverInp) {
+  initCoverInp.addEventListener('input', () => {
+    document.getElementById('initCoverCount').textContent = initCoverInp.value.length + '/30';
+  });
+}
+if (initHeroInp) {
+  initHeroInp.addEventListener('input', () => {
+    document.getElementById('initHeroCount').textContent = initHeroInp.value.length + '/42';
+  });
+}
+
 function updateSetupFormByMode() {
   const val = currentRoomConfig.purpose;
   const tierVal = currentRoomConfig.tier;
   const l1 = document.getElementById('setupLabel1'), i1 = document.getElementById('setupName1');
   const l2 = document.getElementById('setupLabel2'), i2 = document.getElementById('setupName2');
+  const g2 = document.getElementById('setupName2Group');
   const title = document.getElementById('setupModalTitle');
   const famBox = document.getElementById('familySubPicker');
 
   famBox.style.display = (val === 'family') ? 'grid' : 'none';
+  if (g2) g2.style.display = (val === 'personal') ? 'none' : '';
+  if (i2) {
+    i2.required = (val !== 'personal');
+    if (val === 'personal') i2.value = 'Me';
+    else if (i2.value === 'Me') i2.value = '';
+  }
 
-  if (val === 'family') {
+  if (val === 'personal') {
+    title.textContent = 'Khởi tạo nhật ký bản thân ◈';
+    l1.textContent = 'Tên của bạn'; i1.placeholder = 'Ví dụ: Minh Anh';
+    if (initCoverInp) initCoverInp.placeholder = 'Mặc định: Every *chapter* of me';
+    if (initHeroInp) initHeroInp.placeholder = 'Mặc định: Góc *kỷ niệm* của tôi';
+  } else if (val === 'family') {
+    if (initCoverInp) initCoverInp.placeholder = 'Mặc định: Our Home, Our Little World.';
+    if (initHeroInp) initHeroInp.placeholder = 'Mặc định: Từng dấu chân lớn khôn mỗi ngày';
     if (tierVal === 'baby') {
       title.textContent = 'Khởi tạo Nhật ký của Bé 🍼';
       l1.textContent = 'Tên Bé (hoặc Biệt danh)'; i1.placeholder = 'Ví dụ: Bé Bắp (Minh Khôi)';
@@ -224,10 +356,14 @@ function updateSetupFormByMode() {
     title.textContent = 'Khởi tạo góc Bạn bè ✦';
     l1.textContent = 'Tên nhóm / Hội bạn'; i1.placeholder = 'Ví dụ: Hội Bạn Thân 12A1';
     l2.textContent = 'Niên khóa / Kỷ niệm'; i2.placeholder = 'Ví dụ: Thanh Xuân 2026';
+    if (initCoverInp) initCoverInp.placeholder = 'Mặc định: Good Times, Crazy Friends.';
+    if (initHeroInp) initHeroInp.placeholder = 'Mặc định: Những khoảnh khắc không thể quên';
   } else {
     title.textContent = 'Khởi tạo kỷ niệm ♥';
     l1.textContent = 'Tên của bạn'; i1.placeholder = 'Ví dụ: Minh Anh';
     l2.textContent = 'Tên người ấy'; i2.placeholder = 'Ví dụ: Hoàng Nam';
+    if (initCoverInp) initCoverInp.placeholder = 'Mặc định: Little Moments, Bigger Love.';
+    if (initHeroInp) initHeroInp.placeholder = 'Mặc định: Vài kỷ niệm của hai đứa nhóc';
   }
 }
 
@@ -238,6 +374,7 @@ document.querySelectorAll('#purposePicker .purpose-opt').forEach(btn => {
     currentRoomConfig.tier = (val === 'family') ? 'married' : 'basic';
     document.querySelectorAll('#purposePicker .purpose-opt').forEach(b => {
       const active = b === btn;
+      b.classList.toggle('active', active);
       b.style.border = active ? '1.5px solid var(--th-accent)' : '1px solid var(--th-border)';
       b.style.background = active ? 'var(--th-soft)' : 'var(--th-card)';
       b.style.color = active ? 'var(--th-accent)' : 'var(--th-text)';
@@ -265,55 +402,122 @@ document.querySelectorAll('#familySubPicker .fam-sub-opt').forEach(subBtn => {
   });
 });
 
-
 document.getElementById('closeSetupBtn').addEventListener('click', () => setupBackdrop.classList.remove('open'));
-
-
 setupBackdrop.addEventListener('click', (e) => { if (e.target === setupBackdrop) setupBackdrop.classList.remove('open'); });
 
 document.getElementById('setupCoupleForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const isPersonal = currentRoomConfig.purpose === 'personal';
   const clean1 = document.getElementById('setupName1').value.trim();
-  const clean2 = document.getElementById('setupName2').value.trim();
+  const clean2 = isPersonal ? 'Me' : document.getElementById('setupName2').value.trim();
   const cleanPin = document.getElementById('setupPinInput').value.trim();
+  const customCover = initCoverInp ? initCoverInp.value.trim().slice(0, 30) : '';
+  const customHero = initHeroInp ? initHeroInp.value.trim().slice(0, 42) : '';
   const btn = document.getElementById('setupSubmitBtn');
   const msg = document.getElementById('setupStatusMsg');
 
-  if (!clean1 || !clean2 || !cleanPin) return;
-  const newId = createRoomSlug(clean1, clean2);
+  if (!clean1 || (!isPersonal && !clean2) || !cleanPin) return;
+  const newId = createRoomSlug(clean1, isPersonal ? 'me' : clean2);
 
   btn.disabled = true;
   msg.textContent = '⏳ Đang tạo link kỷ niệm riêng...';
 
   try {
-    await db.collection('rooms').doc(newId).set({
+    const payload = {
       name1: clean1,
       name2: clean2,
       adminPin: cleanPin,
-       purpose: currentRoomConfig.purpose,
+      purpose: currentRoomConfig.purpose,
       tier: currentRoomConfig.tier,
       skin: currentRoomConfig.skin,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
+    };
+    if (customCover) payload.customCoverTitle = customCover;
+    if (customHero) payload.customHeroTitle = customHero;
+
+    await db.collection('rooms').doc(newId).set(payload);
+
     const newUrl = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(newId);
-    window.location.href = newUrl;
+    setupBackdrop.classList.remove('open');
+    setupBackdrop.style.display = 'none';
+
+    const qrApiUrl = ['https://', 'api.', 'qrserver.com', '/v1/create-qr-code/?size=240x240&data='].join('') + encodeURIComponent(newUrl);
+    const doneBackdrop = document.createElement('div');
+    doneBackdrop.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(36,20,16,0.68);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;animation:fadeIn .25s ease;';
+
+    doneBackdrop.innerHTML =
+      '<div style="width:100%;max-width:420px;background:rgba(255,253,251,0.97);border:1.5px solid #fff;border-radius:26px;padding:26px 22px;text-align:center;box-shadow:0 28px 70px rgba(140,62,42,0.35);color:#2d1e1b;font-family:inherit;position:relative;">' +
+        '<div style="display:inline-block;padding:5px 14px;border-radius:999px;background:#ffe8de;color:#c94e2e;font-size:11.5px;font-weight:700;letter-spacing:.08em;margin-bottom:10px;">✦ KHỞI TẠO THÀNH CÔNG ✦</div>' +
+        '<h3 style="margin:0 0 6px;font-size:21px;color:#2d1e1b;">Lưu lại không gian của bạn</h3>' +
+        '<p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:#7a5850;">Hãy <b>sao chép link</b> hoặc <b>tải mã QR</b> về máy ngay bây giờ để không bị thất lạc trang kỷ niệm nhé!</p>' +
+        '<div style="background:#fff6f0;border:1.5px dashed rgba(217,93,57,0.45);border-radius:16px;padding:12px;margin-bottom:14px;">' +
+          '<img id="createdQrImg" src="' + qrApiUrl + '" crossorigin="anonymous" alt="Mã QR" style="width:168px;height:168px;border-radius:12px;background:#fff;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,0.08);display:block;margin:0 auto 10px;" />' +
+          '<div style="display:flex;gap:6px;align-items:center;background:#fff;border:1px solid rgba(217,93,57,0.3);border-radius:10px;padding:6px 8px;">' +
+            '<input id="createdLinkInput" type="text" readonly value="' + newUrl + '" style="flex:1;border:none;outline:none;font-size:12px;color:#4a332d;background:transparent;min-width:0;" />' +
+            '<button type="button" id="copyCreatedLinkBtn" style="border:none;border-radius:8px;padding:7px 12px;background:#d95d39;color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">Copy link</button>' +
+          '</div>' +
+          '<div style="margin-top:8px;font-size:12px;color:#8f5b4a;">Mã PIN quản trị của bạn: <b style="color:#c94e2e;">' + cleanPin + '</b></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
+          '<button type="button" id="downloadCreatedQrBtn" style="padding:11px 10px;border-radius:12px;border:1.5px solid rgba(217,93,57,0.4);background:#fff;color:#b5482a;font-size:13px;font-weight:600;cursor:pointer;">⬇ Tải mã QR</button>' +
+          '<button type="button" id="shareCreatedLinkBtn" style="padding:11px 10px;border-radius:12px;border:1.5px solid rgba(217,93,57,0.4);background:#fff;color:#b5482a;font-size:13px;font-weight:600;cursor:pointer;">↗ Chia sẻ</button>' +
+        '</div>' +
+        '<button type="button" id="enterCreatedRoomBtn" style="width:100%;padding:14px;border:none;border-radius:999px;background:linear-gradient(135deg,#d45835 0%,#e67653 50%,#c2465c 100%);color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:0 10px 24px rgba(212,88,53,0.38);">Vào trang kỷ niệm của bạn →</button>' +
+      '</div>';
+
+    document.body.appendChild(doneBackdrop);
+
+    document.getElementById('copyCreatedLinkBtn').addEventListener('click', async function () {
+      try { await navigator.clipboard.writeText(newUrl); }
+      catch (err) { const inp = document.getElementById('createdLinkInput'); inp.select(); document.execCommand('copy'); }
+      this.textContent = '✓ Đã copy!'; this.style.background = '#2e8b57';
+      setTimeout(() => { this.textContent = 'Copy link'; this.style.background = '#d95d39'; }, 2200);
+    });
+
+    document.getElementById('downloadCreatedQrBtn').addEventListener('click', async function () {
+      const oldText = this.textContent; this.textContent = 'Đang tải...';
+      try {
+        const res = await fetch(qrApiUrl); const blob = await res.blob();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'QR-' + newId + '.png';
+        document.body.appendChild(a); a.click(); a.remove(); this.textContent = '✓ Đã tải QR!';
+      } catch (err) { window.open(qrApiUrl, '_blank'); this.textContent = oldText; }
+      setTimeout(() => { this.textContent = oldText; }, 2200);
+    });
+
+    document.getElementById('shareCreatedLinkBtn').addEventListener('click', async function () {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: isPersonal ? ('Không gian kỷ niệm của ' + clean1) : ('Không gian kỷ niệm của ' + clean1 + ' & ' + clean2),
+            text: 'Mở xem không gian kỷ niệm riêng nhé:',
+            url: newUrl
+          });
+        } catch (e) {}
+      } else {
+        document.getElementById('copyCreatedLinkBtn').click();
+        alert('Đã sao chép đường dẫn để bạn dán gửi qua Zalo / Messenger!');
+      }
+    });
+
+    document.getElementById('enterCreatedRoomBtn').addEventListener('click', function () {
+      window.location.href = newUrl;
+    });
   } catch (err) {
     msg.textContent = '❌ Lỗi tạo trang: ' + err.message;
     btn.disabled = false;
   }
 });
 
-openButton.addEventListener('click', () => {
-  if (currentRoomId) {
-    enterStoryScreen();
-    return;
-  }
-  setupBackdrop.classList.add('open');
-});
-    
-musicButton.addEventListener('click', toggleMusic);
+if (openButton) {
+  openButton.addEventListener('click', () => {
+    if (currentRoomId) { enterStoryScreen(); return; }
+    setupBackdrop.classList.add('open');
+  });
+}
+
+if (musicButton) musicButton.addEventListener('click', toggleMusic);
 setMusicIcon(false);
-// === 3. ĐỒNG HỒ LẬT ĐẾM NGÀY YÊU & DÒNG THỜI GIAN ===
+// === 3. ĐỒNG HỒ LẬT ĐẾM NGÀY & DÒNG THỜI GIAN ===
 let currentStartDateStr = '2026-09-02T00:00';
 const heroSection = document.querySelector('.hero');
 const timelineEl = document.getElementById('timeline');
@@ -332,7 +536,7 @@ counterBox.innerHTML = [
   '</div>',
   '<div class="love-total-days" id="loveTotalDays">Tổng cộng: 0 ngày</div>'
 ].join('');
-heroSection.insertAdjacentElement('afterend', counterBox);
+if (heroSection) heroSection.insertAdjacentElement('afterend', counterBox);
 
 if (currentRoomId) {
   const shareBar = document.createElement('div');
@@ -382,7 +586,6 @@ if (currentRoomId) {
   });
 }
 
-
 const miniClock = document.createElement('div');
 miniClock.className = 'mini-sticky-clock';
 miniClock.innerHTML = '<span class="mini-label">♥ Bên nhau:</span><span class="mini-time" id="miniClockText">00 năm · 00 tháng · 00 ngày · 00:00:00</span>';
@@ -411,9 +614,7 @@ function tickLoveCounter() {
   const targetDate = new Date(currentStartDateStr), now = new Date();
   if (isNaN(targetDate.getTime())) return;
 
-  const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) ? currentRoomConfig : { purpose: 'love', tier: 'basic' };
-
-  const isCountdown = (cfg.purpose === 'friends' && Boolean(window.isCountdownRoom));
+  const isCountdown = (currentRoomConfig.purpose === 'friends' && Boolean(window.isCountdownRoom));
   const d1 = isCountdown ? now : targetDate;
   const d2 = isCountdown ? targetDate : now;
   const diffMs = Math.max(0, d2 - d1);
@@ -438,31 +639,33 @@ function tickLoveCounter() {
   updateFlipCard('fc-years', yStr); updateFlipCard('fc-months', moStr); updateFlipCard('fc-days', dStr);
   updateFlipCard('fc-hours', hStr); updateFlipCard('fc-mins', miStr); updateFlipCard('fc-secs', sStr);
 
-  // Cập nhật tiêu đề & nhãn cột đồng hồ theo Mục đích & Giai đoạn
   const titleEl = document.querySelector('.love-counter-title, .counter-title');
   const firstUnitLabel = document.querySelector('.counter-unit:first-child .counter-label');
   const miniLabelEl = document.querySelector('.mini-sticky-clock .mini-label');
 
-    let headerText = '♥ Chúng mình đã bên nhau ♥';
+  let headerText = '♥ Chúng mình đã bên nhau ♥';
   let firstUnitText = 'Năm';
   let summaryPrefix = 'Tổng cộng ';
   let summaryMid = ' ngày kể từ ';
 
-  if (cfg.tier === 'baby') {
+  if (currentRoomConfig.tier === 'baby') {
     headerText = '⌂ Hành trình lớn khôn của Bé ⌂';
     firstUnitText = 'Tuổi';
     summaryPrefix = 'Bé đã chào đời được ';
     summaryMid = ' ngày kể từ ';
-  } else if (cfg.purpose === 'family' || cfg.tier === 'married') {
+  } else if (currentRoomConfig.purpose === 'family' || currentRoomConfig.tier === 'married') {
     headerText = '⌂ Tổ ấm bên nhau ⌂';
     summaryPrefix = 'Gia đình hạnh phúc ';
     summaryMid = ' ngày kể từ ';
-  } else if (cfg.purpose === 'friends') {
+  } else if (currentRoomConfig.purpose === 'friends') {
     headerText = isCountdown ? '✦ Đếm ngược tới sự kiện ✦' : '✦ Thanh xuân bên nhau ✦';
     summaryPrefix = isCountdown ? 'Còn ' : 'Cùng nhau lưu giữ ';
     summaryMid = isCountdown ? ' ngày nữa tới ' : ' ngày thanh xuân từ ';
+  } else if (currentRoomConfig.purpose === 'personal') {
+    headerText = '◈ NHẬT KÝ CỦA RIÊNG TÔI ◈';
+    summaryPrefix = 'Từng khoảnh khắc tròn ';
+    summaryMid = ' ngày kể từ ';
   }
-
 
   if (titleEl) titleEl.textContent = headerText;
   if (firstUnitLabel) firstUnitLabel.textContent = firstUnitText;
@@ -474,10 +677,9 @@ function tickLoveCounter() {
   if (totalEl) totalEl.textContent = summaryPrefix + totalDays.toLocaleString('vi-VN') + summaryMid + dateLabel;
 
   const miniText = document.getElementById('miniClockText');
-  const unitName = (cfg.tier === 'baby') ? ' tuổi · ' : ' năm · ';
+  const unitName = (currentRoomConfig.tier === 'baby') ? ' tuổi · ' : ' năm · ';
   if (miniText) miniText.textContent = yStr + unitName + moStr + ' tháng · ' + dStr + ' ngày · ' + hStr + ':' + miStr + ':' + sStr;
 }
-
 
 setInterval(tickLoveCounter, 1000);
 tickLoveCounter();
@@ -486,8 +688,7 @@ window.addEventListener('scroll', () => {
   const rect = counterBox.getBoundingClientRect();
   counterBox.classList.toggle('docked', rect.bottom < 70);
   miniClock.classList.toggle('visible', rect.bottom < 70);
-});
-
+}, { passive: true });
 // === 4. LIGHTBOX LƯỚT NGANG & ĐỒNG BỘ DỮ LIỆU TỪNG LINK ===
 const cardObserver = new IntersectionObserver((entries) => {
   entries.forEach((entry) => { if (entry.isIntersecting) entry.target.classList.add('in-view'); });
@@ -508,7 +709,6 @@ function formatMilestoneDate(dateStr) {
   return dateStr;
 }
 
-// Tạo Lightbox xem lướt ngang
 const lbBackdrop = document.createElement('div');
 lbBackdrop.className = 'lb-backdrop';
 lbBackdrop.innerHTML =
@@ -524,12 +724,8 @@ const lbCounter = document.getElementById('lbCounter');
 
 function updateActiveSlideState(activeIndex) {
   const slides = lbTrack.querySelectorAll('.lb-slide');
-  slides.forEach((s, i) => {
-    s.classList.toggle('active-slide', i === activeIndex);
-  });
-  if (slides.length > 0) {
-    lbCounter.textContent = (activeIndex + 1) + ' / ' + slides.length;
-  }
+  slides.forEach((s, i) => s.classList.toggle('active-slide', i === activeIndex));
+  if (slides.length > 0) lbCounter.textContent = (activeIndex + 1) + ' / ' + slides.length;
 }
 
 function openMediaLightbox(mediaList, mainTitle, startIndex) {
@@ -600,12 +796,13 @@ document.getElementById('lbNextBtn').addEventListener('click', () => {
   lbTrack.scrollBy({ left: slideWidth, behavior: 'smooth' });
 });
 
-
-
 let currentBgImageUrl = '';
 let currentBgPublicId = '';
 let currentBgOpacity = 25;
 let isHighQualityRoom = false;
+window.allowGuestPost = true;
+window.allowAllSkins = true;
+window.cachedRoomData = null;
 
 function applyCustomBackground(url, opacityPercent) {
   const bgLayer = document.getElementById('custom-bg-layer');
@@ -632,10 +829,15 @@ if (roomRef) {
       return;
     }
     const data = doc.data();
+    window.cachedRoomData = data;
     if (data.adminPin) activeAdminPin = data.adminPin;
     isHighQualityRoom = Boolean(data.highQuality);
+    window.allowGuestPost = (data.allowGuestPost !== false);
+    window.allowAllSkins = (data.allowAllSkins !== false);
+
     applyRoomConfig(data);
-    if (data.name1 && data.name2) applyCoupleNames(data.name1, data.name2);
+    if (data.name1) applyCoupleNames(data.name1, data.name2 || 'Me');
+
     if (data.startDate) { currentStartDateStr = data.startDate; tickLoveCounter(); }
     if (data.musicUrl && data.musicUrl !== currentMusicUrl) {
       currentMusicUrl = data.musicUrl;
@@ -645,18 +847,20 @@ if (roomRef) {
     }
     currentBgPublicId = data.bgPublicId || '';
     applyCustomBackground(data.bgImage, data.bgOpacity);
+
+    document.body.classList.add('room-ready');
+    window.dispatchEvent(new CustomEvent('momento:room-updated', { detail: data }));
   });
-
-
-  let sortDirection = 'asc'; // 'asc': Cũ nhất -> Mới nhất | 'desc': Mới nhất -> Cũ nhất
-  let cachedDocs = new Array();
+  let sortDirection = 'asc';
+  let cachedDocs = [];
 
   const sortBar = document.createElement('div');
   sortBar.className = 'timeline-sort-bar';
   sortBar.innerHTML = '<button type="button" class="sort-toggle-btn" id="toggleSortBtn">⇅ Sắp xếp: Cũ nhất → Mới nhất</button>';
-  timelineEl.insertAdjacentElement('beforebegin', sortBar);
+  if (timelineEl) timelineEl.insertAdjacentElement('beforebegin', sortBar);
 
   function renderSortedTimeline() {
+    if (!timelineEl) return;
     timelineEl.innerHTML = '';
     if (cachedDocs.length === 0) {
       timelineEl.innerHTML = '<div class="empty-state">Chưa có kỷ niệm nào. Bấm nút <strong>+</strong> ở góc trái dưới để thêm khoảnh khắc đầu tiên nhé!</div>';
@@ -666,20 +870,17 @@ if (roomRef) {
     const sorted = cachedDocs.slice().sort((a, b) => {
       const dA = a.data.milestoneDate || '9999-12-31';
       const dB = b.data.milestoneDate || '9999-12-31';
-      if (dA !== dB) {
-        return sortDirection === 'asc' ? dA.localeCompare(dB) : dB.localeCompare(dA);
-      }
+      if (dA !== dB) return sortDirection === 'asc' ? dA.localeCompare(dB) : dB.localeCompare(dA);
       const tA = a.data.createdAt ? a.data.createdAt.toMillis() : 0;
       const tB = b.data.createdAt ? b.data.createdAt.toMillis() : 0;
       return sortDirection === 'asc' ? tA - tB : tB - tA;
     });
 
-      sorted.forEach(({ id, data: item }, index) => {
+    sorted.forEach(({ id, data: item }, index) => {
       const card = document.createElement('article');
       card.className = 'memory-card';
       card.setAttribute('data-id', id);
       card.setAttribute('data-chapter', String(index + 1).padStart(2, '0'));
-
 
       if (item.milestoneDate) {
         const dateTag = document.createElement('div');
@@ -730,95 +931,78 @@ if (roomRef) {
       actions.appendChild(delBtn);
       card.appendChild(actions);
 
-             if (Array.isArray(item.media) && item.media.length > 0) {
-            if (item.media.length === 1) {
-                const gridWrap = document.createElement('div');
-                gridWrap.style.position = 'relative';
-                const grid = document.createElement('div');
-                grid.className = 'memory-media-grid';
-                const m = item.media[0];
-                if (m.type === 'video') {
-                    const video = document.createElement('video');
-                    video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
-                    grid.appendChild(video);
-                } else {
-                    const img = document.createElement('img');
-                    img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
-                    img.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
-                    grid.appendChild(img);
-                }
-                gridWrap.appendChild(grid);
-                card.appendChild(gridWrap);
+      if (Array.isArray(item.media) && item.media.length > 0) {
+        if (item.media.length === 1) {
+          const gridWrap = document.createElement('div');
+          gridWrap.style.position = 'relative';
+          const grid = document.createElement('div');
+          grid.className = 'memory-media-grid';
+          const m = item.media[0];
+          if (m.type === 'video') {
+            const video = document.createElement('video');
+            video.src = m.url; video.controls = true; video.playsInline = true; video.preload = 'metadata';
+            grid.appendChild(video);
+          } else {
+            const img = document.createElement('img');
+            img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy'; img.style.cursor = 'zoom-in';
+            img.addEventListener('click', () => openMediaLightbox(item.media, item.title, 0));
+            grid.appendChild(img);
+          }
+          gridWrap.appendChild(grid);
+          card.appendChild(gridWrap);
+        } else {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'story-carousel-wrapper';
+
+          const prevBtn = document.createElement('button');
+          prevBtn.type = 'button'; prevBtn.className = 'story-nav-btn prev'; prevBtn.innerHTML = '&#8249;';
+
+          const nextBtn = document.createElement('button');
+          nextBtn.type = 'button'; nextBtn.className = 'story-nav-btn next'; nextBtn.innerHTML = '&#8250;';
+
+          const track = document.createElement('div');
+          track.className = 'story-track';
+
+          item.media.forEach((m, idx) => {
+            const storyCard = document.createElement('div');
+            storyCard.className = 'story-card';
+
+            const badge = document.createElement('span');
+            badge.className = 'story-badge';
+            badge.textContent = `${idx + 1}/${item.media.length}`;
+            storyCard.appendChild(badge);
+
+            if (m.type === 'video' || /\.(mp4|webm|mov)$/i.test(m.url)) {
+              const video = document.createElement('video');
+              video.src = m.url; video.muted = true; video.playsInline = true; video.preload = 'metadata';
+              storyCard.appendChild(video);
             } else {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'story-carousel-wrapper';
-
-                const prevBtn = document.createElement('button');
-                prevBtn.type = 'button';
-                prevBtn.className = 'story-nav-btn prev';
-                prevBtn.innerHTML = '&#8249;';
-
-                const nextBtn = document.createElement('button');
-                nextBtn.type = 'button';
-                nextBtn.className = 'story-nav-btn next';
-                nextBtn.innerHTML = '&#8250;';
-
-                const track = document.createElement('div');
-                track.className = 'story-track';
-
-                item.media.forEach((m, idx) => {
-                    const storyCard = document.createElement('div');
-                    storyCard.className = 'story-card';
-
-                    const badge = document.createElement('span');
-                    badge.className = 'story-badge';
-                    badge.textContent = `${idx + 1}/${item.media.length}`;
-                    storyCard.appendChild(badge);
-
-                    if (m.type === 'video' || /\.(mp4|webm|mov)$/i.test(m.url)) {
-                        const video = document.createElement('video');
-                        video.src = m.url;
-                        video.muted = true;
-                        video.playsInline = true;
-                        video.preload = 'metadata';
-                        storyCard.appendChild(video);
-                    } else {
-                        const img = document.createElement('img');
-                        img.src = m.url;
-                        img.alt = item.title || 'Kỷ niệm';
-                        img.loading = 'lazy';
-                        storyCard.appendChild(img);
-                    }
-
-                    const cap = document.createElement('div');
-                    cap.className = 'story-caption';
-                    const noteText = m.note || m.caption || '';
-                    if (noteText) {
-                    cap.textContent = noteText;
-                    storyCard.appendChild(cap);
-                    }
-
-
-                    storyCard.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
-                    track.appendChild(storyCard);
-                });
-
-                prevBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    track.scrollBy({ left: -320, behavior: 'smooth' });
-                });
-                nextBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    track.scrollBy({ left: 320, behavior: 'smooth' });
-                });
-
-                wrapper.appendChild(prevBtn);
-                wrapper.appendChild(track);
-                wrapper.appendChild(nextBtn);
-                card.appendChild(wrapper);
+              const img = document.createElement('img');
+              img.src = m.url; img.alt = item.title || 'Kỷ niệm'; img.loading = 'lazy';
+              storyCard.appendChild(img);
             }
-        }
 
+            const noteText = m.note || m.caption || '';
+            if (noteText) {
+              const cap = document.createElement('div');
+              cap.className = 'story-caption';
+              cap.textContent = noteText;
+              storyCard.appendChild(cap);
+            }
+
+            storyCard.addEventListener('click', () => openMediaLightbox(item.media, item.title, idx));
+            track.appendChild(storyCard);
+          });
+
+          prevBtn.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: -320, behavior: 'smooth' }); });
+          nextBtn.addEventListener('click', (e) => { e.stopPropagation(); track.scrollBy({ left: 320, behavior: 'smooth' }); });
+
+          wrapper.appendChild(prevBtn);
+          wrapper.appendChild(track);
+          wrapper.appendChild(nextBtn);
+          card.appendChild(wrapper);
+        }
+      }
 
       if (item.title) {
         const caption = document.createElement('p');
@@ -837,13 +1021,12 @@ if (roomRef) {
   });
 
   memoriesCol.onSnapshot((snapshot) => {
-    cachedDocs = new Array();
+    cachedDocs = [];
     snapshot.forEach((doc) => { cachedDocs.push({ id: doc.id, data: doc.data() }); });
     renderSortedTimeline();
   });
 }
-
- // === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SỬA MỐC ===
+// === 5. BẢNG ĐIỀU KHIỂN THÊM BÀI / ĐỔI NHẠC / ĐỔI NGÀY / SỬA MỐC ===
 (function initAdminModal() {
   if (!roomRef) return;
   const MAX_IMAGE_MB = 10;
@@ -863,7 +1046,6 @@ if (roomRef) {
         '<button type="button" class="modal-tab" data-tab="music">♫ Đổi nhạc</button>' +
         '<button type="button" class="modal-tab" data-tab="date">⏱ Mốc ngày</button>' +
         '<button type="button" class="modal-tab" data-tab="bg">🖼️ Ảnh nền</button>' +
-
       '</div>' +
       '<form id="tab-post" class="tab-content">' +
         '<div class="form-group"><label>Ngày của mốc kỷ niệm</label><input type="date" id="postMilestoneDateInput" required /></div>' +
@@ -886,7 +1068,7 @@ if (roomRef) {
         '<div class="form-group remember-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;"><input type="checkbox" class="remember-pin-chk" style="width:auto;" checked /> Chỉ nhập mật khẩu 1 lần trong phiên này</label></div>' +
         '<button type="submit" class="submit-btn" id="dateSubmitBtn">Lưu mốc thời gian chung</button>' +
       '</form>' +
-          '<form id="tab-bg" class="tab-content" style="display:none;">' +
+      '<form id="tab-bg" class="tab-content" style="display:none;">' +
         '<div class="form-group"><label>Chọn ảnh nền mới (≤10MB, bỏ trống nếu chỉ chỉnh độ mờ)</label><input type="file" id="bgFileInput" accept="image/*" /></div>' +
         '<div class="form-group">' +
           '<label style="display:flex;justify-content:space-between;"><span>Độ rõ ảnh nền (xem trực tiếp)</span><strong id="bgOpacityLabel">25%</strong></label>' +
@@ -899,7 +1081,6 @@ if (roomRef) {
           '<button type="button" class="submit-btn" id="bgRemoveBtn" style="flex:0 0 auto;background:#9e4747;">Gỡ nền</button>' +
         '</div>' +
       '</form>' +
-
       '<div class="status-msg" id="modalStatusMsg"></div>' +
     '</div>';
   document.body.appendChild(backdrop);
@@ -943,7 +1124,8 @@ if (roomRef) {
     const file = this.files[0];
     if (file && file.size / (1024 * 1024) > MAX_VIDEO_AUDIO_MB) { statusMsg.textContent = '⚠️ File nhạc nặng vượt quá 100MB!'; this.value = ''; }
   });
-    const bgFileInputEl = document.getElementById('bgFileInput');
+
+  const bgFileInputEl = document.getElementById('bgFileInput');
   const bgOpacitySliderEl = document.getElementById('bgOpacitySlider');
   const bgOpacityLabelEl = document.getElementById('bgOpacityLabel');
 
@@ -982,10 +1164,8 @@ if (roomRef) {
     backdrop.classList.add('open');
   });
 
-    let isMouseDownOnBackdrop = false;
-  backdrop.addEventListener('mousedown', (e) => {
-    isMouseDownOnBackdrop = (e.target === backdrop);
-  });
+  let isMouseDownOnBackdrop = false;
+  backdrop.addEventListener('mousedown', (e) => { isMouseDownOnBackdrop = (e.target === backdrop); });
   backdrop.addEventListener('mouseup', (e) => {
     if (isMouseDownOnBackdrop && e.target === backdrop) {
       applyCustomBackground(currentBgImageUrl, currentBgOpacity);
@@ -999,42 +1179,32 @@ if (roomRef) {
     backdrop.classList.remove('open');
   });
 
-      const modalBoxEl = backdrop.querySelector('.modal-box');
-
+  const modalBoxEl = backdrop.querySelector('.modal-box');
   function activateTabSmooth(targetTabName, animateHeight = true) {
     const targetForm = document.getElementById('tab-' + targetTabName);
     if (!targetForm) return;
-
     const startHeight = modalBoxEl ? modalBoxEl.getBoundingClientRect().height : 0;
 
     backdrop.querySelectorAll('.tab-content').forEach((c) => {
       c.style.display = 'none';
       c.classList.remove('tab-active');
     });
-
     targetForm.style.display = 'block';
 
     if (animateHeight && modalBoxEl && startHeight > 0) {
       modalBoxEl.style.height = 'auto';
+
       const endHeight = modalBoxEl.getBoundingClientRect().height;
       modalBoxEl.style.height = startHeight + 'px';
       modalBoxEl.offsetHeight;
       modalBoxEl.style.height = endHeight + 'px';
-
       clearTimeout(modalBoxEl._heightTimer);
-      modalBoxEl._heightTimer = setTimeout(() => {
-        modalBoxEl.style.height = 'auto';
-      }, 430);
+      modalBoxEl._heightTimer = setTimeout(() => { modalBoxEl.style.height = 'auto'; }, 430);
     }
-
-    requestAnimationFrame(() => {
-      targetForm.classList.add('tab-active');
-    });
+    requestAnimationFrame(() => { targetForm.classList.add('tab-active'); });
   }
 
-
   document.getElementById('tab-post').classList.add('tab-active');
-
   backdrop.querySelectorAll('.modal-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       if (tab.classList.contains('active')) return;
@@ -1045,49 +1215,32 @@ if (roomRef) {
     });
   });
 
-    function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
-  return new Promise((resolve) => {
-    if (!file || !file.type.startsWith('image/') || file.type === 'image/gif') {
-      resolve(file);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        let width = img.width;
-        let height = img.height;
-        if (width <= maxWidth && file.size <= 450 * 1024) {
-          resolve(file);
-          return;
-        }
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => {
-          if (!blob || blob.size >= file.size) {
-            resolve(file);
-            return;
-          }
-          const newName = file.name.replace(/\.[^.]+$/, '.jpg');
-          resolve(new File([blob], newName, { type: 'image/jpeg', lastModified: Date.now() }));
-        }, 'image/jpeg', quality);
+  function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
+    return new Promise((resolve) => {
+      if (!file || !file.type.startsWith('image/') || file.type === 'image/gif') { resolve(file); return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let width = img.width, height = img.height;
+          if (width <= maxWidth && file.size <= 450 * 1024) { resolve(file); return; }
+          if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size >= file.size) { resolve(file); return; }
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg', lastModified: Date.now() }));
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
       };
-      img.onerror = () => resolve(file);
-      img.src = e.target.result;
-    };
-    reader.onerror = () => resolve(file);
-    reader.readAsDataURL(file);
-  });
-}
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  }
 
-  
   async function uploadToCloudinary(file) {
     const formData = new FormData();
     const fileToUpload = isHighQualityRoom ? file : await compressImageFile(file);
@@ -1097,131 +1250,116 @@ if (roomRef) {
     const res = await fetch('https://' + cloudHost + '/v1_1/' + CLOUDINARY_CLOUD_NAME + '/auto/upload', { method: 'POST', body: formData });
     if (!res.ok) throw new Error('Lỗi tải file lên Cloudinary');
     const data = await res.json();
-    
+
     let finalUrl = data.secure_url;
     if (!isHighQualityRoom && data.resource_type === 'image' && finalUrl.includes('/upload/')) {
       finalUrl = finalUrl.replace('/upload/', '/upload/f_auto,q_auto/');
     }
-
     if (data.resource_type === 'video' && finalUrl.toLowerCase().endsWith('.mov')) finalUrl = finalUrl.replace(/\.mov$/i, '.mp4');
     return { url: finalUrl, publicId: data.public_id, type: data.resource_type === 'video' ? 'video' : 'image' };
   }
 
- window.allowGuestPost = true;
-if (typeof roomRef !== 'undefined' && roomRef) {
-  roomRef.onSnapshot((doc) => {
-    if (doc.exists) {
-      const d = doc.data();
-      window.allowGuestPost = (d.allowGuestPost !== false);
-      if (typeof syncFriendPostUI === 'function') syncFriendPostUI();
+  function syncFriendPostUI() {
+    const isFriendsRoom = (currentRoomConfig.purpose === 'friends');
+    const isGuestOpen = (window.allowGuestPost !== false);
+    const postPin = document.getElementById('postPinInput');
+    if (!postPin) return;
+    const group = postPin.closest('.form-group');
+    if (!group) return;
+
+    let ctrlBox = document.getElementById('friendGuestCtrlBox');
+    if (!ctrlBox) {
+      ctrlBox = document.createElement('div');
+      ctrlBox.id = 'friendGuestCtrlBox';
+      ctrlBox.style.cssText = 'margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--th-soft);border:1px dashed var(--th-border);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      group.parentNode.insertBefore(ctrlBox, group);
     }
-  });
-}
 
-document.getElementById('tab-post').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const isFriendGuestPost = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
-  const pinInputEl = document.getElementById('postPinInput');
-  const isAdminVerified = checkAdminPin(pinInputEl ? pinInputEl.value : '');
-  if (!isFriendGuestPost && !isAdminVerified) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
-  const files = document.getElementById('mediaFilesInput').files;
-  const milestoneDate = document.getElementById('postMilestoneDateInput').value;
-  let title = document.getElementById('postTitleInput').value.trim();
-  if (isFriendGuestPost && !isAdminVerified) {
-    title = title ? (title + ' (✦ Lưu bút bạn bè)') : '✦ Lưu bút bạn bè';
-  }
-  const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
-  const btn = document.getElementById('postSubmitBtn');
-  if (!files.length) return;
-  try {
-    btn.disabled = true;
-    statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
-    const uploadedMedia = [];
-    for (let i = 0; i < files.length; i++) {
-      const up = await uploadToCloudinary(files[i]);
-      up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
-      uploadedMedia.push(up);
+    if (!isFriendsRoom) {
+      ctrlBox.style.display = 'none';
+      group.style.display = '';
+      postPin.required = true;
+      return;
     }
-    await memoriesCol.add({
-      milestoneDate: milestoneDate,
-      media: uploadedMedia,
-      title: title,
-      isGuestPost: Boolean(isFriendGuestPost && !isAdminVerified),
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    if (isAdminVerified) handlePinSuccess(e.target);
-    e.target.reset();
-    notesBox.innerHTML = '';
-    statusMsg.textContent = isFriendGuestPost && !isAdminVerified ? '✅ Đã gửi lưu bút bạn bè thành công!' : '✅ Đã đăng kỷ niệm thành công!';
-    setTimeout(() => backdrop.classList.remove('open'), 800);
-  } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
-});
 
-function syncFriendPostUI() {
-  const isFriendsRoom = (currentRoomConfig.purpose === 'friends');
-  const isGuestOpen = (window.allowGuestPost !== false);
-  const postPin = document.getElementById('postPinInput');
-  if (!postPin) return;
-  const group = postPin.closest('.form-group');
-  if (!group) return;
+    ctrlBox.style.display = 'flex';
+    if (isGuestOpen) {
+      group.style.display = 'none';
+      postPin.required = false;
+      ctrlBox.innerHTML =
+        '<span style="color:var(--th-text);">✦ <b>Lưu bút mở:</b> Bạn bè có thể gửi ảnh không cần PIN.</span>' +
+        '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-card);color:var(--th-accent);font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔒 Khóa lại</button>';
+    } else {
+      group.style.display = '';
+      postPin.required = true;
+      ctrlBox.innerHTML =
+        '<span style="color:var(--th-text);">🔒 <b>Đang khóa:</b> Chỉ chủ phòng có PIN mới được đăng.</span>' +
+        '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-accent);color:#fff;font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔓 Mở cho bạn bè</button>';
+    }
 
-  let ctrlBox = document.getElementById('friendGuestCtrlBox');
-  if (!ctrlBox) {
-    ctrlBox = document.createElement('div');
-    ctrlBox.id = 'friendGuestCtrlBox';
-    ctrlBox.style.cssText = 'margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--th-soft);border:1px dashed var(--th-border);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;';
-    group.parentNode.insertBefore(ctrlBox, group);
-  }
-
-  if (!isFriendsRoom) {
-    ctrlBox.style.display = 'none';
-    group.style.display = '';
-    postPin.required = true;
-    return;
-  }
-
-  ctrlBox.style.display = 'flex';
-  if (isGuestOpen) {
-    group.style.display = 'none';
-    postPin.required = false;
-    ctrlBox.innerHTML =
-      '<span style="color:var(--th-text);">✦ <b>Lưu bút mở:</b> Bạn bè có thể gửi ảnh không cần PIN.</span>' +
-      '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-card);color:var(--th-accent);font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔒 Khóa lại</button>';
-  } else {
-    group.style.display = '';
-    postPin.required = true;
-    ctrlBox.innerHTML =
-      '<span style="color:var(--th-text);">🔒 <b>Đang khóa:</b> Chỉ chủ phòng có PIN mới được đăng.</span>' +
-      '<button type="button" id="toggleGuestPostBtn" style="flex-shrink:0;padding:5px 8px;border-radius:8px;border:1px solid var(--th-accent);background:var(--th-accent);color:#fff;font:inherit;font-size:11px;font-weight:600;cursor:pointer;">🔓 Mở cho bạn bè</button>';
-  }
-
-  const toggleBtn = document.getElementById('toggleGuestPostBtn');
-  if (toggleBtn) {
-    toggleBtn.onclick = async () => {
-      let pinVal = sessionStorage.getItem(pinValSessionKey) || postPin.value;
-      if (!checkAdminPin(pinVal)) {
-        pinVal = prompt('Nhập mật khẩu quản trị của chủ phòng để đổi quyền đăng:') || '';
+    const toggleBtn = document.getElementById('toggleGuestPostBtn');
+    if (toggleBtn) {
+      toggleBtn.onclick = async () => {
+        let pinVal = sessionStorage.getItem(pinValSessionKey) || postPin.value;
         if (!checkAdminPin(pinVal)) {
-          statusMsg.textContent = '❌ Sai mật khẩu chủ phòng!';
-          return;
+          pinVal = prompt('Nhập mật khẩu quản trị của chủ phòng để đổi quyền đăng:') || '';
+          if (!checkAdminPin(pinVal)) { statusMsg.textContent = '❌ Sai mật khẩu chủ phòng!'; return; }
+          sessionStorage.setItem(pinSessionKey, 'true');
+          sessionStorage.setItem(pinValSessionKey, pinVal);
         }
-        sessionStorage.setItem(pinSessionKey, 'true');
-        sessionStorage.setItem(pinValSessionKey, pinVal);
-      }
-      try {
-        toggleBtn.disabled = true;
-        await roomRef.set({ allowGuestPost: !isGuestOpen }, { merge: true });
-        statusMsg.textContent = !isGuestOpen ? '✅ Đã mở quyền gửi lưu bút cho bạn bè!' : '✅ Đã khóa quyền gửi bài của bạn bè!';
-      } catch (err) {
-        statusMsg.textContent = '❌ Lỗi cập nhật: ' + err.message;
-      } finally {
-        toggleBtn.disabled = false;
-      }
-    };
+        try {
+          toggleBtn.disabled = true;
+          await roomRef.set({ allowGuestPost: !isGuestOpen }, { merge: true });
+          statusMsg.textContent = !isGuestOpen ? '✅ Đã mở quyền gửi lưu bút cho bạn bè!' : '✅ Đã khóa quyền gửi bài của bạn bè!';
+        } catch (err) {
+          statusMsg.textContent = '❌ Lỗi cập nhật: ' + err.message;
+        } finally {
+          toggleBtn.disabled = false;
+        }
+      };
+    }
   }
-}
-new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, attributeFilter: ['class'] });
 
+  window.addEventListener('momento:room-updated', syncFriendPostUI);
+  new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, attributeFilter: ['class'] });
+  document.getElementById('tab-post').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isFriendGuestPost = (currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false);
+    const pinInputEl = document.getElementById('postPinInput');
+    const isAdminVerified = checkAdminPin(pinInputEl ? pinInputEl.value : '');
+    if (!isFriendGuestPost && !isAdminVerified) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
+    const files = document.getElementById('mediaFilesInput').files;
+    const milestoneDate = document.getElementById('postMilestoneDateInput').value;
+    let title = document.getElementById('postTitleInput').value.trim();
+    if (isFriendGuestPost && !isAdminVerified) {
+      title = title ? (title + ' (✦ Lưu bút bạn bè)') : '✦ Lưu bút bạn bè';
+    }
+    const noteInputs = notesBox.querySelectorAll('.media-item-note-input');
+    const btn = document.getElementById('postSubmitBtn');
+    if (!files.length) return;
+    try {
+      btn.disabled = true;
+      statusMsg.textContent = '⏳ Đang tải ' + files.length + ' file lên...';
+      const uploadedMedia = [];
+      for (let i = 0; i < files.length; i++) {
+        const up = await uploadToCloudinary(files[i]);
+        up.note = noteInputs[i] ? noteInputs[i].value.trim() : '';
+        uploadedMedia.push(up);
+      }
+      await memoriesCol.add({
+        milestoneDate: milestoneDate,
+        media: uploadedMedia,
+        title: title,
+        isGuestPost: Boolean(isFriendGuestPost && !isAdminVerified),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      if (isAdminVerified) handlePinSuccess(e.target);
+      e.target.reset();
+      notesBox.innerHTML = '';
+      statusMsg.textContent = isFriendGuestPost && !isAdminVerified ? '✅ Đã gửi lưu bút bạn bè thành công!' : '✅ Đã đăng kỷ niệm thành công!';
+      setTimeout(() => backdrop.classList.remove('open'), 800);
+    } catch (err) { statusMsg.textContent = '❌ Lỗi: ' + err.message; } finally { btn.disabled = false; }
+  });
 
   document.getElementById('tab-music').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1255,21 +1393,17 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi lưu ngày: ' + err.message; } finally { btn.disabled = false; }
   });
-    document.getElementById('tab-bg').addEventListener('submit', async (e) => {
+
+  document.getElementById('tab-bg').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!checkAdminPin(document.getElementById('bgPinInput').value)) { statusMsg.textContent = '❌ Sai mật khẩu rồi!'; return; }
     const file = bgFileInputEl.files[0];
     const newOpacity = Number(bgOpacitySliderEl.value);
     const btn = document.getElementById('bgSubmitBtn');
-    if (!file && !currentBgImageUrl) {
-      statusMsg.textContent = '⚠️ Vui lòng chọn một tấm ảnh nền trước!';
-      return;
-    }
+    if (!file && !currentBgImageUrl) { statusMsg.textContent = '⚠️ Vui lòng chọn một tấm ảnh nền trước!'; return; }
     try {
       btn.disabled = true;
-      let finalBgUrl = currentBgImageUrl;
-      let finalPublicId = currentBgPublicId;
-
+      let finalBgUrl = currentBgImageUrl, finalPublicId = currentBgPublicId;
       if (file) {
         statusMsg.textContent = '⏳ Đang tải ảnh nền lên...';
         const uploaded = await uploadToCloudinary(file);
@@ -1284,7 +1418,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         finalBgUrl = uploaded.url;
         finalPublicId = uploaded.publicId;
       }
-
       await roomRef.set({ bgImage: finalBgUrl, bgPublicId: finalPublicId, bgOpacity: newOpacity }, { merge: true });
       handlePinSuccess(e.target);
       bgFileInputEl.value = '';
@@ -1314,7 +1447,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       setTimeout(() => backdrop.classList.remove('open'), 800);
     } catch (err) { statusMsg.textContent = '❌ Lỗi gỡ nền: ' + err.message; } finally { rmBtn.disabled = false; }
   });
-
   const editBackdrop = document.createElement('div');
   editBackdrop.className = 'modal-backdrop';
   editBackdrop.innerHTML =
@@ -1333,21 +1465,16 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   document.body.appendChild(editBackdrop);
 
   let editingDocId = null;
-  let editingMediaCopy = new Array();
-  let removedCloudItems = new Array();
+  let editingMediaCopy = [];
+  let removedCloudItems = [];
 
   document.getElementById('closeEditModalBtn').addEventListener('click', () => editBackdrop.classList.remove('open'));
-    let isMouseDownOnEditBackdrop = false;
-  editBackdrop.addEventListener('mousedown', (e) => {
-    isMouseDownOnEditBackdrop = (e.target === editBackdrop);
-  });
+  let isMouseDownOnEditBackdrop = false;
+  editBackdrop.addEventListener('mousedown', (e) => { isMouseDownOnEditBackdrop = (e.target === editBackdrop); });
   editBackdrop.addEventListener('mouseup', (e) => {
-    if (isMouseDownOnEditBackdrop && e.target === editBackdrop) {
-      editBackdrop.classList.remove('open');
-    }
+    if (isMouseDownOnEditBackdrop && e.target === editBackdrop) editBackdrop.classList.remove('open');
     isMouseDownOnEditBackdrop = false;
   });
-
 
   function renderEditMediaList() {
     const listEl = document.getElementById('editExistingMediaList');
@@ -1386,8 +1513,8 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
 
   window.openEditMilestoneModal = function (docId, item) {
     editingDocId = docId;
-    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : new Array();
-    removedCloudItems = new Array();
+    editingMediaCopy = Array.isArray(item.media) ? item.media.map((m) => Object.assign({}, m)) : [];
+    removedCloudItems = [];
     document.getElementById('editMilestoneDate').value = item.milestoneDate || '';
     document.getElementById('editMilestoneTitle').value = item.title || '';
     document.getElementById('editAddFilesInput').value = '';
@@ -1457,10 +1584,9 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   });
 })();
 
-
-// === 6. BỘ CHỌN 10 BẢNG MÀU HÀI HÒA ===
+// === 6. BỘ CHỌN 20 BẢNG MÀU HÀI HÒA ===
 (function initThemeSwitcher() {
-   const THEMES = [
+  const THEMES = [
     { id: 'warm-terracotta', name: 'Đất nung ấm áp', swatch: '#b97867', vars:
       { '--th-bg': '#f7f1eb', '--th-surface': 'rgba(255,250,245,0.86)', '--th-card-top': '#fffdfb', '--th-card-bot': '#f4ebe4',
         '--th-text': '#302b28', '--th-muted': '#8d8178', '--th-accent': '#b97867', '--th-border': '#e6dcd3' } },
@@ -1491,8 +1617,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     { id: 'midnight-velvet', name: 'Đêm sao lãng mạn', swatch: '#2b2938', vars:
       { '--th-bg': '#191822', '--th-surface': 'rgba(36,34,48,0.88)', '--th-card-top': '#2a2838', '--th-card-bot': '#1f1d2b',
         '--th-text': '#f2eff7', '--th-muted': '#a39eb5', '--th-accent': '#e08a7b', '--th-border': 'rgba(224,138,123,0.25)' } },
-
-    /* --- 10 MÀU MỞ RỘNG (MÀU 11 ĐẾN MÀU 20) --- */
     { id: 'ruby-wine', name: 'Đỏ rượu vang nồng nàn', swatch: '#9e2a3b', vars:
       { '--th-bg': '#fbf4f5', '--th-surface': 'rgba(255,248,249,0.88)', '--th-card-top': '#ffffff', '--th-card-bot': '#f5e1e4',
         '--th-text': '#381c21', '--th-muted': '#805960', '--th-accent': '#9e2a3b', '--th-border': 'rgba(158,42,59,0.22)' } },
@@ -1524,7 +1648,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       { '--th-bg': '#121110', '--th-surface': 'rgba(26,24,22,0.9)', '--th-card-top': '#1f1d1a', '--th-card-bot': '#171513',
         '--th-text': '#f5efe6', '--th-muted': '#a3998b', '--th-accent': '#d4af37', '--th-border': 'rgba(212,175,55,0.28)' } }
   ];
-
 
   const widget = document.createElement('div');
   widget.className = 'theme-widget';
@@ -1563,14 +1686,14 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   document.addEventListener('click', (e) => { if (!widget.contains(e.target)) panel.classList.remove('open'); });
   applyTheme(localStorage.getItem('memories_theme_id') || 'warm-terracotta');
 })();
-// === 7. HIỆU ỨNG HẠT SÁNG & CÁNH HOA BAY LỮNG LỜ SIÊU NHẸ ===
+
+// === 7. HIỆU ỨNG HẠT SÁNG & CÁNH HOA BAY SIÊU NHẸ ===
 (function initAmbientParticles() {
   const canvas = document.createElement('canvas');
   canvas.id = 'ambientParticlesCanvas';
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
 
-  // Đặt nút bật/tắt (✦) gọn gàng ngay cạnh nút nhạc trên thanh topbar
   let isEnabled = localStorage.getItem('memories_ambient_on') !== 'false';
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
@@ -1601,16 +1724,11 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     width = canvas.width = window.innerWidth;
     height = canvas.height = window.innerHeight;
   }
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', resizeCanvas, { passive: true });
   resizeCanvas();
 
-  function getAccentHex() {
-    const val = getComputedStyle(document.documentElement).getPropertyValue('--th-accent').trim();
-    return val || '#b97867';
-  }
-
   function hexToRgba(hex, alpha) {
-    const clean = hex.replace('#', '');
+    const clean = (hex || '#b97867').replace('#', '');
     if (clean.length !== 6) return 'rgba(185, 120, 103, ' + alpha + ')';
     const r = parseInt(clean.substring(0, 2), 16);
     const g = parseInt(clean.substring(2, 4), 16);
@@ -1618,30 +1736,26 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   }
 
-  // Tạo 22 hạt lơ lửng siêu nhẹ (đủ tinh tế, không rối mắt, mượt trên mọi điện thoại)
   const COUNT = window.innerWidth < 600 ? 16 : 24;
-  const particles = [];
-  for (let i = 0; i < COUNT; i++) {
-    particles.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 1.8 + Math.random() * 3.4,
-      vx: (Math.random() - 0.5) * 0.22,
-      vy: 0.14 + Math.random() * 0.26,
-      wobble: Math.random() * Math.PI * 2,
-      wobbleSpeed: 0.008 + Math.random() * 0.012,
-      isPetal: i % 3 === 0,
-      angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.012,
-      alpha: 0.22 + Math.random() * 0.34
-    });
-  }
+  const particles = Array.from({ length: COUNT }, (_, i) => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: 1.8 + Math.random() * 3.4,
+    vx: (Math.random() - 0.5) * 0.22,
+    vy: 0.14 + Math.random() * 0.26,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: 0.008 + Math.random() * 0.012,
+    isPetal: i % 3 === 0,
+    angle: Math.random() * Math.PI * 2,
+    spin: (Math.random() - 0.5) * 0.012,
+    alpha: 0.22 + Math.random() * 0.34
+  }));
 
   function animateParticles() {
     requestAnimationFrame(animateParticles);
-    if (!isEnabled) return;
+    if (!isEnabled || document.hidden) return;
     ctx.clearRect(0, 0, width, height);
-    const accent = getAccentHex();
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--th-accent').trim() || '#b97867';
 
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
@@ -1657,15 +1771,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
-      ctx.fillStyle = hexToRgba(accent, p.alpha);
-
       if (p.isPetal) {
-        // Cánh hoa oval mỏng nhẹ
+        ctx.fillStyle = hexToRgba(accent, p.alpha);
         ctx.beginPath();
         ctx.ellipse(0, 0, p.r * 1.4, p.r * 0.75, 0, 0, Math.PI * 2);
         ctx.fill();
       } else {
-        // Đốm sáng bokeh mờ ấm
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 2.2);
         grad.addColorStop(0, hexToRgba(accent, p.alpha * 1.1));
         grad.addColorStop(1, hexToRgba(accent, 0));
@@ -1677,13 +1788,13 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       ctx.restore();
     }
   }
-
   animateParticles();
 })();
-/* === GIAI ĐOẠN 4 & 5: 10 STYLE ĐỘC QUYỀN + ĐỒNG BỘ 20 BẢNG MÀU === */
+
+// === 8. 13 GIAO DIỆN ĐỘC BẢN & ĐỒNG BỘ 20 BẢNG MÀU ===
 (function initSkinSwitcher() {
-  const timelineEl = document.querySelector('.timeline');
-  if (!timelineEl || document.getElementById('skinSwitcherBar')) return;
+  const tl = document.querySelector('.timeline');
+  if (!tl || document.getElementById('skinSwitcherBar')) return;
 
   const skins = [
     { id: 'minimal', label: '✦ Tạp chí' },
@@ -1699,7 +1810,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     { id: 'gallery', label: '❖ Triển lãm' },
     { id: 'square', label: '▣ Ảnh vuông' },
     { id: 'magazine', label: '◈ Tạp chí số' }
-
   ];
 
   const bar = document.createElement('div');
@@ -1708,8 +1818,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   bar.innerHTML = skins.map(s =>
     '<button type="button" class="skin-pill-btn" data-skin="' + s.id + '">' + s.label + '</button>'
   ).join('');
-
-  timelineEl.parentNode.insertBefore(bar, timelineEl);
+  tl.parentNode.insertBefore(bar, tl);
 
   function clearCustomBodyVars() {
     ['--th-bg', '--th-surface', '--th-card-top', '--th-card-bot', '--th-text', '--th-muted', '--th-accent', '--th-border']
@@ -1725,20 +1834,12 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       });
   }
 
-  // Tự động nhận diện khi khách bấm vào nút chọn 20 màu ở góc màn hình
-  const rootObserver = new MutationObserver(() => {
-    applyRootVarsToBody();
-  });
-  rootObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  new MutationObserver(applyRootVarsToBody).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
   function syncSkinButtons(skinName) {
     const target = (skinName === 'editorial' || !skinName) ? 'minimal' : skinName;
-    if (document.body.getAttribute('data-skin') !== target) {
-      document.body.setAttribute('data-skin', target);
-    }
-    bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.skin === target);
-    });
+    if (document.body.getAttribute('data-skin') !== target) document.body.setAttribute('data-skin', target);
+    bar.querySelectorAll('.skin-pill-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.skin === target));
   }
 
   bar.querySelectorAll('.skin-pill-btn').forEach(btn => {
@@ -1750,34 +1851,21 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       }
       clearCustomBodyVars();
       syncSkinButtons(chosen);
-      if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
-        currentRoomConfig.skin = chosen;
-      }
-      if (typeof roomRef !== 'undefined' && roomRef) {
-        try {
-          await roomRef.update({ skin: chosen });
-        } catch (e) {
-          console.warn('Chưa lưu được skin lên cloud:', e);
-        }
+      currentRoomConfig.skin = chosen;
+      if (roomRef) {
+        try { await roomRef.update({ skin: chosen }); } catch (e) {}
       }
     });
   });
 
-  if (typeof roomRef !== 'undefined' && roomRef) {
-    roomRef.onSnapshot(doc => {
-      if (!doc.exists) return;
-      const d = doc.data();
-      window.allowAllSkins = d.allowAllSkins !== false;
-      syncSkinButtons(d.skin || 'minimal');
-    });
-  } else {
-    setTimeout(() => syncSkinButtons(document.body.getAttribute('data-skin')), 600);
-  }
+  window.addEventListener('momento:room-updated', (e) => {
+    syncSkinButtons((e.detail && e.detail.skin) || 'minimal');
+  });
+  syncSkinButtons(document.body.getAttribute('data-skin'));
 })();
-/* === TRANG CHỦ GỐC THE MOMENTO (CHỈ CHẠY KHI KHÔNG CÓ ?id=...) === */
+// === 9. TRANG CHỦ GỐC THE MOMENTO (CHỈ CHẠY KHI KHÔNG CÓ ?id=...) ===
 (function initLandingHome() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('id')) return;
+  if (currentRoomId) return;
 
   document.body.classList.add('is-landing-home');
   document.title = 'The Momento · Lưu giữ kỷ niệm trực tuyến';
@@ -1789,35 +1877,20 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const footerTag = document.querySelector('#cover .cover-footer-tag');
 
   if (eyebrow) eyebrow.textContent = 'THE MOMENTO · ARCHIVE STUDIO';
-  if (title) title.innerHTML = 'Lưu giữ những thước phim,<br><em>của riêng bạn.</em>';
-  if (note) note.textContent = 'Không gian lưu trữ kỷ niệm trực tuyến tinh tế dành cho tình yêu, tình bạn, gia đình và hành trình khôn lớn của bé.';
-  if (footerTag) footerTag.textContent = 'TÌNH YÊU · BẠN BÈ · GIA ĐÌNH · NHẬT KÝ BÉ';
-
-  function getSetupBackdrop() {
-    const closeBtn = document.getElementById('closeSetupBtn');
-    return closeBtn ? closeBtn.closest('.modal-backdrop') : null;
-  }
+  if (title) title.innerHTML = 'Lưu giữ những kỷ niệm,<br><em>của riêng bạn.</em>';
+  if (note) note.textContent = 'Không gian lưu trữ kỷ niệm trực tuyến tinh tế dành cho bản thân, gia đình, tình yêu, bạn bè.';
+  if (footerTag) footerTag.textContent = 'BẢN THÂN · GIA ĐÌNH · TÌNH YÊU · BẠN BÈ';
 
   function setSetupVisible(visible) {
-    const bd = getSetupBackdrop();
-    if (!bd) return;
-    if (visible) {
-      bd.classList.add('open');
-      bd.style.display = 'flex';
-    } else {
-      bd.classList.remove('open');
-      bd.style.display = 'none';
-    }
+    setupBackdrop.classList.toggle('open', visible);
+    setupBackdrop.style.display = visible ? 'flex' : 'none';
   }
 
-  /* 1. Ẩn hộp thoại lúc mới mở trang chủ để hiện Trang bìa Vintage Classic */
   setSetupVisible(false);
 
-  /* 2. Bấm nút "Bắt đầu tạo trang kỷ niệm" trên bìa thì mở hộp thoại */
   if (openBtn) {
     const labelSpan = openBtn.querySelector('span');
     if (labelSpan) labelSpan.textContent = 'Bắt đầu tạo trang kỷ niệm';
-
     openBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -1825,7 +1898,6 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }, true);
   }
 
-  /* 3. Bấm nút X (#closeSetupBtn) hoặc bấm ra vùng nền tối bên ngoài để đóng */
   const closeSetupBtn = document.getElementById('closeSetupBtn');
   if (closeSetupBtn) {
     closeSetupBtn.addEventListener('click', (e) => {
@@ -1834,412 +1906,312 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
       setSetupVisible(false);
     }, true);
   }
+})();
 
-  const bd = getSetupBackdrop();
-  if (bd) {
-    bd.addEventListener('click', (e) => {
-      if (e.target === bd) setSetupVisible(false);
-    });
-  }
-})();
-/* === HIỆN MƯỢT TRANG BÌA SAU KHI TẢI XONG DỮ LIỆU PHÒNG === */
-(function revealRoomCover() {
-  if (!document.body.classList.contains('loading-room')) return;
-  const show = () => document.body.classList.add('room-ready');
-  if (typeof roomRef !== 'undefined' && roomRef) {
-    roomRef.get().then(show).catch(show);
-  }
-  setTimeout(show, 800);
-})();
-/* === PHẦN 1: KHÓA MẬT KHẨU TRANG BÌA ĐỒNG NHẤT 3 LOẠI PHÒNG === */
+// === 10. KHÓA MẬT KHẨU TRANG BÌA ĐỒNG NHẤT 4 LOẠI PHÒNG ===
 (function initCoverGateUnified() {
-  try {
-    const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-    if (roomId === 'default') return;
-    const COVER_SAVED_KEY = 'momento_cover_saved_pin_' + roomId;
-    let coverVerified = false;
-    let cachedRoomData = null;
+  if (!currentRoomId) return;
+  const COVER_SAVED_KEY = 'momento_cover_saved_pin_' + currentRoomId;
+  let coverVerified = false;
 
-       function isFriendRoom(data) {
-      const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      if (!cfg) return false;
-      const allVals = Object.values(cfg).map(function (v) { return typeof v === 'string' ? v : ''; }).join(' ').toLowerCase();
-      return allVals.includes('bạn bè') || allVals.includes('ban be') || allVals.includes('friends') || allVals.includes('friend');
-    }
+  function isGuestOpenActive() {
+    const data = window.cachedRoomData;
+    const purpose = (data && data.purpose) || currentRoomConfig.purpose;
+    if (purpose !== 'friends') return false;
+    return Boolean((data && data.allowGuestPost !== false) && window.allowGuestPost !== false);
+  }
 
+  function updateCoverGateVisibility() {
+    const gateBox = document.getElementById('coverPinGate');
+    if (gateBox) gateBox.style.display = isGuestOpenActive() ? 'none' : 'flex';
+  }
 
-    function isGuestOpenActive(data) {
-      const cfg = data || cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      if (!isFriendRoom(cfg)) return false;
-      const postForm = document.getElementById('tab-post');
-      return Boolean((cfg && cfg.allowGuestPost) || window.allowGuestPost || (postForm && postForm.textContent.includes('Lưu bút mở:')));
-    }
+  const coverEl = document.getElementById('cover');
+  const openBtn = document.getElementById('openButton');
+  if (coverEl && openBtn && !document.getElementById('coverPinGate')) {
+    const savedPin = localStorage.getItem(COVER_SAVED_KEY) || '';
+    const gateBox = document.createElement('div');
+    gateBox.id = 'coverPinGate';
+    gateBox.style.cssText = 'margin:14px auto 0;max-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;';
+    gateBox.innerHTML =
+      '<input type="password" id="coverPinInput" value="' + savedPin.replace(/"/g, '&quot;') + '" placeholder="Nhập mật khẩu để mở..." style="width:100%;padding:9px 12px;border:1px solid var(--th-border);border-radius:999px;text-align:center;font:inherit;font-size:13px;background:var(--th-card-top);color:var(--th-text);" />' +
+      '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--th-muted);cursor:pointer;user-select:none;">' +
+        '<input type="checkbox" id="coverRememberChk"' + (savedPin ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập trang bìa' +
+      '</label>' +
+      '<div id="coverPinErr" style="font-size:12px;color:#c93b3b;min-height:16px;"></div>';
 
-    function updateCoverGateVisibility(data) {
-      const gateBox = document.getElementById('coverPinGate');
-      if (!gateBox) return;
-      gateBox.style.display = isGuestOpenActive(data) ? 'none' : 'flex';
-    }
+    openBtn.parentNode.insertBefore(gateBox, openBtn);
+    updateCoverGateVisibility();
 
-    function setupCoverGate() {
-      const coverEl = document.getElementById('cover');
-      const openBtn = document.getElementById('openButton');
-      if (!coverEl || !openBtn || document.getElementById('coverPinGate')) return;
+    const pinInp = document.getElementById('coverPinInput');
+    const remChk = document.getElementById('coverRememberChk');
+    const errEl = document.getElementById('coverPinErr');
 
-      const savedPin = localStorage.getItem(COVER_SAVED_KEY) || '';
-      const gateBox = document.createElement('div');
-      gateBox.id = 'coverPinGate';
-      gateBox.style.cssText = 'margin:14px auto 0;max-width:260px;display:flex;flex-direction:column;gap:8px;align-items:center;';
-      gateBox.innerHTML =
-        '<input type="password" id="coverPinInput" value="' + savedPin.replace(/"/g, '&quot;') + '" placeholder="Nhập mật khẩu để mở..." style="width:100%;padding:9px 12px;border:1px solid var(--th-border);border-radius:999px;text-align:center;font:inherit;font-size:13px;background:var(--th-card-top);color:var(--th-text);" />' +
-        '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--th-muted);cursor:pointer;user-select:none;">' +
-          '<input type="checkbox" id="coverRememberChk"' + (savedPin ? ' checked' : '') + ' style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> Nhớ đăng nhập trang bìa' +
-        '</label>' +
-        '<div id="coverPinErr" style="font-size:12px;color:#c93b3b;min-height:16px;"></div>';
+    remChk.addEventListener('change', function () {
+      if (!this.checked) localStorage.removeItem(COVER_SAVED_KEY);
+    });
 
-      openBtn.parentNode.insertBefore(gateBox, openBtn);
-      updateCoverGateVisibility(cachedRoomData);
-
-      const pinInp = document.getElementById('coverPinInput');
-      const remChk = document.getElementById('coverRememberChk');
-      const errEl = document.getElementById('coverPinErr');
-
-      remChk.addEventListener('change', function () {
-        if (!this.checked) localStorage.removeItem(COVER_SAVED_KEY);
-      });
-
-      openBtn.addEventListener('click', async function (e) {
-        if (coverVerified) { coverVerified = false; return; }
-        e.preventDefault();
-        e.stopImmediatePropagation();
-
-        // Nạp dữ liệu phòng mới nhất để kiểm tra chính xác loại phòng & trạng thái Mở cho bạn bè
-        if (!cachedRoomData && typeof firebase !== 'undefined' && firebase.firestore) {
-          errEl.textContent = '⏳ Đang kiểm tra...';
-          try {
-            const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
-            if (snap.exists) cachedRoomData = snap.data();
-          } catch (err) { errEl.textContent = '⚠️ Lỗi mạng, bấm lại nhé!'; return; }
-        }
-
-        // Nếu là phòng Bạn bè VÀ đang bật Mở cho bạn bè -> mở thẳng không cần hỏi mật khẩu trang bìa
-        if (isGuestOpenActive(cachedRoomData)) {
-          errEl.textContent = '';
-          coverVerified = true;
-          openBtn.click();
-          return;
-        }
-
-        const entered = (pinInp.value || '').trim();
-        const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-        const realPin = (cfg && cfg.adminPin) ? String(cfg.adminPin).trim() : '';
-
-        if (realPin && entered !== realPin) {
-          errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
-          pinInp.value = ''; pinInp.focus(); return;
-        }
-
-        errEl.textContent = '';
-        if (remChk.checked && entered) localStorage.setItem(COVER_SAVED_KEY, entered);
-        else { localStorage.removeItem(COVER_SAVED_KEY); pinInp.value = ''; }
-        coverVerified = true;
-        openBtn.click();
-      }, true);
-
-      pinInp.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { e.preventDefault(); openBtn.click(); }
-      });
-    }
-
-    if (typeof firebase !== 'undefined' && firebase.firestore) {
-      firebase.firestore().collection('rooms').doc(roomId).onSnapshot(function (snap) {
-        if (snap.exists) {
-          cachedRoomData = snap.data();
-          updateCoverGateVisibility(cachedRoomData);
-        }
-      });
-    }
-
-    setTimeout(setupCoverGate, 300);
-  } catch (err) { console.warn(err); }
-})();
-/* === PHẦN 2: MẬT KHẨU QUẢN TRỊ LƯU TRONG PHIÊN (ĐỦ CẢ 4 TAB KỂ CẢ MỐC NGÀY) === */
-(function initUnifiedAdminPin() {
-  try {
-    const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-    if (roomId === 'default') return;
-    const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + roomId;
-    const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
-    let cachedRoomData = null;
-
-    try {
-      Object.keys(sessionStorage).forEach(function (k) {
-        if (k !== ADMIN_SESSION_KEY && (k.includes(roomId) || k.toLowerCase().includes('pin'))) sessionStorage.removeItem(k);
-      });
-    } catch (e) {}
-
-    function isFriendRoom() {
-      const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      if (!cfg) return false;
-      const allVals = Object.values(cfg).map(function (v) { return typeof v === 'string' ? v : ''; }).join(' ').toLowerCase();
-      return allVals.includes('friends');
-    }
-
-    function isGuestOpenMode() {
-      if (!isFriendRoom()) return false;
-      const postForm = document.getElementById('tab-post');
-      return Boolean((postForm && postForm.textContent.includes('Lưu bút mở:')) || window.allowGuestPost || (cachedRoomData && cachedRoomData.allowGuestPost) || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
-    }
-
-    function clearAdminPin() {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      pinIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
-      syncAdminFields();
-    }
-
-    function syncAdminFields() {
-      const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
-      const friendMode = isFriendRoom();
-      const guestOpen = isGuestOpenMode();
-
-      const postForm = document.getElementById('tab-post');
-      if (postForm && cachedRoomData) {
-        postForm.querySelectorAll('div').forEach(function (div) {
-          const txt = div.textContent || '';
-          if (txt.includes('Mở cho bạn') || txt.includes('Lưu bút mở:') || txt.includes('Đang khóa: Chỉ chủ phòng')) {
-            div.style.setProperty('display', friendMode ? 'flex' : 'none', 'important');
-          }
-        });
-      }
-
-      pinIds.forEach(function (id) {
-        const inp = document.getElementById(id);
-        if (!inp) return;
-        const container = inp.closest('form') || inp.closest('#tab-post, #tab-music, #tab-date, #tab-bg');
-        if (!container) return;
-        const pinGroup = inp.closest('.pin-group') || inp.parentElement;
-        const rawChk = container.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)');
-        const remGroup = container.querySelector('.remember-group') || (rawChk ? rawChk.closest('label, div') : null);
-        let notice = container.querySelector('.saved-pin-notice');
-
-        if (savedAdmin) {
-          inp.value = savedAdmin;
-          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
-          if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
-          if (!notice) {
-            notice = document.createElement('label');
-            notice.className = 'saved-pin-notice';
-            notice.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;border:1px solid var(--th-border);border-radius:10px;font-size:13px;color:var(--th-accent);background:var(--th-card-top);cursor:pointer;user-select:none;';
-            notice.innerHTML = '<input type="checkbox" class="keep-saved-pin-chk" checked style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>🔒 Mật khẩu đã lưu sẵn (bỏ tích để xóa lưu)</span>';
-            const anchor = remGroup || pinGroup;
-            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor.nextSibling);
-            else container.appendChild(notice);
-            notice.querySelector('.keep-saved-pin-chk').addEventListener('change', function () {
-              if (!this.checked) clearAdminPin();
-            });
-          } else {
-            notice.style.setProperty('display', 'flex', 'important');
-            const chk = notice.querySelector('.keep-saved-pin-chk');
-            if (chk) chk.checked = true;
-          }
-        } else {
-          if (notice) notice.style.setProperty('display', 'none', 'important');
-          if (id === 'postPinInput' && guestOpen) {
-            if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
-            if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
-          } else {
-            if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
-            if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
-          }
-        }
-      });
-    }
-
-    async function verifyAndProcessTab(container, e, isSubmitEvent) {
-      const inp = container.querySelector('input[type="password"]');
-      const chk = container.querySelector('input[type="checkbox"]:not(.keep-saved-pin-chk)');
-      const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
-      const entered = savedAdmin || (inp ? inp.value.trim() : '');
-      const shouldSave = Boolean(savedAdmin) || Boolean(chk && chk.checked);
-
-      if (container.id === 'tab-post' && isGuestOpenMode() && !entered) return true;
-
-      const msgEl = document.getElementById('modalStatusMsg');
-      const cfg = cachedRoomData || (typeof currentRoomConfig !== 'undefined' ? currentRoomConfig : null);
-      let realPin = (cfg && cfg.adminPin) ? String(cfg.adminPin).trim() : '';
-
-      if (!realPin && typeof firebase !== 'undefined' && firebase.firestore) {
-        try {
-          const snap = await firebase.firestore().collection('rooms').doc(roomId).get();
-          if (snap.exists && snap.data().adminPin) realPin = String(snap.data().adminPin).trim();
-        } catch (err) {}
-      }
-
-      if (realPin && entered !== realPin) {
-        if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
-        if (msgEl) {
-          msgEl.textContent = entered ? '❌ Sai mật khẩu quản trị!' : '⚠️ Vui lòng nhập mật khẩu quản trị!';
-          msgEl.style.color = '#c93b3b';
-        }
-        if (inp) inp.value = '';
-        clearAdminPin();
-        return false;
-      }
-
-      if (shouldSave && entered) {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, entered);
-        if (inp) inp.value = entered;
-        syncAdminFields();
-      } else {
-        sessionStorage.removeItem(ADMIN_SESSION_KEY);
-        if (inp) inp.value = entered;
-        setTimeout(function () {
-          pinIds.forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
-          syncAdminFields();
-        }, 120);
-      }
-      return true;
-    }
-
-    let bypassCheck = false;
-
-    document.addEventListener('submit', async function (e) {
-      const form = e.target;
-      if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
-      if (bypassCheck) { bypassCheck = false; return; }
-
+    openBtn.addEventListener('click', async function (e) {
+      if (coverVerified) { coverVerified = false; return; }
       e.preventDefault();
       e.stopImmediatePropagation();
-      const ok = await verifyAndProcessTab(form, e, true);
-      if (ok) {
-        bypassCheck = true;
-        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-      }
-    }, true);
 
-    if (typeof firebase !== 'undefined' && firebase.firestore) {
-      firebase.firestore().collection('rooms').doc(roomId).onSnapshot(function (snap) {
-        if (snap.exists) { cachedRoomData = snap.data(); syncAdminFields(); }
-      });
-    }
-
-    setTimeout(syncAdminFields, 350);
-
-    document.addEventListener('click', async function (e) {
-      const btn = e.target.closest('button, .admin-fab, .modal-tab');
-      if (!btn) return;
-
-      if (btn.textContent && (btn.textContent.includes('Mở cho bạn') || btn.textContent.includes('Khóa lại'))) {
-        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      if (!window.cachedRoomData && roomRef) {
+        errEl.textContent = '⏳ Đang kiểm tra...';
+        try {
+          const snap = await roomRef.get();
+          if (snap.exists) window.cachedRoomData = snap.data();
+        } catch (err) { errEl.textContent = '⚠️ Lỗi mạng, bấm lại nhé!'; return; }
       }
 
-      // Bắt thêm trường hợp nút Lưu trong #tab-date là button thường (không gọi submit form)
-      const dateTab = btn.closest('#tab-date');
-      if (dateTab && btn.type !== 'submit' && (btn.textContent.includes('Lưu') || btn.textContent.includes('Cập nhật') || btn.classList.contains('btn-primary'))) {
-        await verifyAndProcessTab(dateTab, e, false);
-      }
-
-      setTimeout(syncAdminFields, 80);
-      setTimeout(syncAdminFields, 350);
-    }, true);
-  } catch (err) { console.warn(err); }
-})();
-
-/* === PHẦN 3: QUYỀN BẠN BÈ CHỈ XÓA BÀI VỪA ĐĂNG & KHÓA ẢNH CŨ === */
-(function initStrictGuestBoundary() {
-  try {
-    const roomId = new URLSearchParams(window.location.search).get('id') || 'default';
-    if (roomId === 'default') return;
-    const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + roomId;
-    const GUEST_OWN_KEY = 'momento_guest_own_posts_' + roomId;
-    let awaitingNewPost = false;
-
-    function getOwnIds() {
-      try { return JSON.parse(localStorage.getItem(GUEST_OWN_KEY) || '[]'); } catch (e) { return []; }
-    }
-
-    function addOwnId(id) {
-      if (!id) return;
-      const list = getOwnIds();
-      if (!list.includes(id)) { list.push(id); localStorage.setItem(GUEST_OWN_KEY, JSON.stringify(list)); }
-    }
-
-    function isGuestOpen() {
-      const postForm = document.getElementById('tab-post');
-      return Boolean((postForm && postForm.textContent.includes('Lưu bút mở:')) || window.allowGuestPost || (typeof currentRoomConfig !== 'undefined' && currentRoomConfig && currentRoomConfig.allowGuestPost));
-    }
-
-    function applyCardGuards() {
-      const isAdmin = Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY));
-      const guestOpen = isGuestOpen();
-      const ownIds = getOwnIds();
-
-      document.querySelectorAll('[data-id], .memory-card, .timeline-item, article').forEach(function (card) {
-        const postId = card.getAttribute('data-id') || card.dataset.postId || '';
-        if (!postId) return;
-        const isOwn = guestOpen && ownIds.includes(postId);
-        const delBtns = card.querySelectorAll('.btn-delete-post, .delete-btn, [data-action="delete"], button[title*="Xóa"]');
-        const editBtns = card.querySelectorAll('.btn-edit-post, .edit-btn, [data-action="edit"], button[title*="Sửa"]');
-
-        if (isAdmin) {
-          delBtns.forEach(function (b) { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
-          editBtns.forEach(function (b) { b.style.removeProperty('display'); });
-        } else if (isOwn) {
-          delBtns.forEach(function (b) { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
-          editBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); });
-        } else if (guestOpen) {
-          delBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); b.dataset.guestAllowed = 'false'; });
-          editBtns.forEach(function (b) { b.style.setProperty('display', 'none', 'important'); });
-        } else {
-          delBtns.forEach(function (b) { b.style.removeProperty('display'); b.dataset.guestAllowed = 'false'; });
-          editBtns.forEach(function (b) { b.style.removeProperty('display'); });
-        }
-      });
-    }
-
-    document.addEventListener('submit', function (e) {
-      if (e.target && e.target.id === 'tab-post' && isGuestOpen() && !sessionStorage.getItem(ADMIN_SESSION_KEY)) awaitingNewPost = true;
-    }, true);
-
-    if (typeof firebase !== 'undefined' && firebase.firestore) {
-      firebase.firestore().collection('rooms').doc(roomId).collection('memories').orderBy('createdAt', 'desc').limit(1).onSnapshot(function (snap) {
-        if (awaitingNewPost && !snap.empty) { addOwnId(snap.docs[0].id); awaitingNewPost = false; setTimeout(applyCardGuards, 200); }
-      });
-    }
-
-    document.addEventListener('click', async function (e) {
-      const delBtn = e.target.closest('.btn-delete-post, .delete-btn, [data-action="delete"], button[title*="Xóa"]');
-      if (delBtn && !sessionStorage.getItem(ADMIN_SESSION_KEY) && isGuestOpen()) {
-        const card = delBtn.closest('[data-id], .memory-card, .timeline-item, article');
-        const postId = card ? (card.getAttribute('data-id') || card.dataset.postId || '') : '';
-        e.preventDefault(); e.stopImmediatePropagation();
-        if (delBtn.dataset.guestAllowed === 'true' && postId && getOwnIds().includes(postId)) {
-          if (confirm('Bạn muốn xóa kỷ niệm bạn vừa đăng này?')) {
-            try { await firebase.firestore().collection('rooms').doc(roomId).collection('memories').doc(postId).delete(); }
-            catch (err) { alert('Không thể xóa bài viết lúc này, thử lại nhé!'); }
-          }
-        }
+      if (isGuestOpenActive()) {
+        errEl.textContent = '';
+        coverVerified = true;
+        openBtn.click();
         return;
       }
-      if (e.target.closest('button, .admin-fab, .modal-tab')) setTimeout(applyCardGuards, 250);
+
+      const entered = (pinInp.value || '').trim();
+      const realPin = (window.cachedRoomData && window.cachedRoomData.adminPin) ? String(window.cachedRoomData.adminPin).trim() : activeAdminPin;
+
+      if (realPin && entered !== realPin) {
+        errEl.textContent = entered ? '❌ Sai mật khẩu mở trang!' : '⚠️ Vui lòng nhập mật khẩu!';
+        pinInp.value = ''; pinInp.focus(); return;
+      }
+
+      errEl.textContent = '';
+      if (remChk.checked && entered) localStorage.setItem(COVER_SAVED_KEY, entered);
+      else { localStorage.removeItem(COVER_SAVED_KEY); pinInp.value = ''; }
+      coverVerified = true;
+      openBtn.click();
     }, true);
 
-    setTimeout(function () {
-      const tl = document.getElementById('timeline') || document.querySelector('.timeline, main');
-      if (tl) new MutationObserver(applyCardGuards).observe(tl, { childList: true, subtree: true });
-      applyCardGuards();
-    }, 450);
-  } catch (err) { console.warn(err); }
-})();
-// === THANH ĐỊNH VỊ DÒNG THỜI GIAN MINI CHO 7 GIAO DIỆN ĐẶC BIỆT ===
-(function initMiniTimelineTracker() {
-  
-  const ALLOWED_SKINS = [
-    'minimal', 'vibrant', 'polaroid', 'cinema', 'pastel',
-    'newspaper', 'sunset', 'botanical', 'royal', 'grid',
-    'gallery', 'square', 'magazine'
-  ];
+    pinInp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); openBtn.click(); }
+    });
+  }
 
+  window.addEventListener('momento:room-updated', updateCoverGateVisibility);
+  setTimeout(() => document.body.classList.add('room-ready'), 800);
+})();
+// === 11. MẬT KHẨU QUẢN TRỊ LƯU TRONG PHIÊN & QUYỀN BẠN BÈ ===
+(function initUnifiedAdminPin() {
+  if (!currentRoomId) return;
+  const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + currentRoomId;
+  const pinIds = ['postPinInput', 'musicPinInput', 'datePinInput', 'bgPinInput'];
+
+  function isFriendRoom() {
+    const purpose = (window.cachedRoomData && window.cachedRoomData.purpose) || currentRoomConfig.purpose;
+    return purpose === 'friends';
+  }
+
+  function isGuestOpenMode() {
+    if (!isFriendRoom()) return false;
+    return Boolean((window.cachedRoomData && window.cachedRoomData.allowGuestPost !== false) && window.allowGuestPost !== false);
+  }
+
+  function clearAdminPin() {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    sessionStorage.removeItem(pinSessionKey);
+    sessionStorage.removeItem(pinValSessionKey);
+    pinIds.forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+    syncAdminFields();
+  }
+
+  function syncAdminFields() {
+    const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+    const friendMode = isFriendRoom();
+    const guestOpen = isGuestOpenMode();
+
+    const postForm = document.getElementById('tab-post');
+    if (postForm) {
+      postForm.querySelectorAll('div').forEach((div) => {
+        const txt = div.textContent || '';
+        if (txt.includes('Mở cho bạn') || txt.includes('Lưu bút mở:') || txt.includes('Đang khóa: Chỉ chủ phòng')) {
+          div.style.setProperty('display', friendMode ? 'flex' : 'none', 'important');
+        }
+      });
+    }
+
+    pinIds.forEach((id) => {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      const container = inp.closest('form');
+      if (!container) return;
+      const pinGroup = inp.closest('.pin-group') || inp.parentElement;
+      const remGroup = container.querySelector('.remember-group');
+      let notice = container.querySelector('.saved-pin-notice');
+
+      if (savedAdmin) {
+        inp.value = savedAdmin;
+        if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+        if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
+        if (!notice) {
+          notice = document.createElement('label');
+          notice.className = 'saved-pin-notice';
+          notice.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;border:1px solid var(--th-border);border-radius:10px;font-size:13px;color:var(--th-accent);background:var(--th-card-top);cursor:pointer;user-select:none;';
+          notice.innerHTML = '<input type="checkbox" class="keep-saved-pin-chk" checked style="width:auto;accent-color:var(--th-accent);cursor:pointer;" /> <span>🔒 Mật khẩu đã lưu sẵn (bỏ tích để xóa lưu)</span>';
+          const anchor = remGroup || pinGroup;
+          if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(notice, anchor.nextSibling);
+          else container.appendChild(notice);
+          notice.querySelector('.keep-saved-pin-chk').addEventListener('change', function () {
+            if (!this.checked) clearAdminPin();
+          });
+        } else {
+          notice.style.setProperty('display', 'flex', 'important');
+          const chk = notice.querySelector('.keep-saved-pin-chk');
+          if (chk) chk.checked = true;
+        }
+      } else {
+        if (notice) notice.style.setProperty('display', 'none', 'important');
+        if (id === 'postPinInput' && guestOpen) {
+          if (pinGroup) pinGroup.style.setProperty('display', 'none', 'important');
+          if (remGroup) remGroup.style.setProperty('display', 'none', 'important');
+        } else {
+          if (pinGroup) pinGroup.style.setProperty('display', 'block', 'important');
+          if (remGroup) remGroup.style.setProperty('display', 'block', 'important');
+        }
+      }
+    });
+  }
+
+  async function verifyAndProcessTab(container, e) {
+    const inp = container.querySelector('input[type="password"]');
+    const chk = container.querySelector('.remember-pin-chk');
+    const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+    const entered = savedAdmin || (inp ? inp.value.trim() : '');
+    const shouldSave = Boolean(savedAdmin) || Boolean(chk && chk.checked);
+
+    if (container.id === 'tab-post' && isGuestOpenMode() && !entered) return true;
+
+    const msgEl = document.getElementById('modalStatusMsg');
+    let realPin = (window.cachedRoomData && window.cachedRoomData.adminPin) ? String(window.cachedRoomData.adminPin).trim() : activeAdminPin;
+
+    if (!realPin && roomRef) {
+      try {
+        const snap = await roomRef.get();
+        if (snap.exists && snap.data().adminPin) realPin = String(snap.data().adminPin).trim();
+      } catch (err) {}
+    }
+
+    if (realPin && entered !== realPin) {
+      if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (msgEl) {
+        msgEl.textContent = entered ? '❌ Sai mật khẩu quản trị!' : '⚠️ Vui lòng nhập mật khẩu quản trị!';
+        msgEl.style.color = '#c93b3b';
+      }
+      if (inp) inp.value = '';
+      clearAdminPin();
+      return false;
+    }
+
+    if (shouldSave && entered) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, entered);
+      sessionStorage.setItem(pinSessionKey, 'true');
+      sessionStorage.setItem(pinValSessionKey, entered);
+      if (inp) inp.value = entered;
+      syncAdminFields();
+    } else {
+      clearAdminPin();
+      if (inp) inp.value = entered;
+    }
+    return true;
+  }
+
+  let bypassCheck = false;
+  document.addEventListener('submit', async function (e) {
+    const form = e.target;
+    if (!form || !form.matches('#tab-post, #tab-music, #tab-date, #tab-bg')) return;
+    if (bypassCheck) { bypassCheck = false; return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (await verifyAndProcessTab(form, e)) {
+      bypassCheck = true;
+      form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }
+  }, true);
+
+  window.addEventListener('momento:room-updated', syncAdminFields);
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, .admin-fab, .modal-tab');
+    if (!btn) return;
+    if (btn.textContent && (btn.textContent.includes('Mở cho bạn') || btn.textContent.includes('Khóa lại'))) {
+      clearAdminPin();
+    }
+    setTimeout(syncAdminFields, 80);
+  }, true);
+  setTimeout(syncAdminFields, 300);
+})();
+
+(function initStrictGuestBoundary() {
+  if (!currentRoomId || !memoriesCol) return;
+  const ADMIN_SESSION_KEY = 'momento_strict_admin_pin_' + currentRoomId;
+  const GUEST_OWN_KEY = 'momento_guest_own_posts_' + currentRoomId;
+  let awaitingNewPost = false;
+
+  const getOwnIds = () => { try { return JSON.parse(localStorage.getItem(GUEST_OWN_KEY) || '[]'); } catch (e) { return []; } };
+  const addOwnId = (id) => {
+    if (!id) return;
+    const list = getOwnIds();
+    if (!list.includes(id)) { list.push(id); localStorage.setItem(GUEST_OWN_KEY, JSON.stringify(list)); }
+  };
+  const isGuestOpen = () => currentRoomConfig.purpose === 'friends' && window.allowGuestPost !== false;
+
+  function applyCardGuards() {
+    const isAdmin = Boolean(sessionStorage.getItem(ADMIN_SESSION_KEY) || sessionStorage.getItem(pinSessionKey) === 'true');
+    const guestOpen = isGuestOpen();
+    const ownIds = getOwnIds();
+
+    document.querySelectorAll('.memory-card[data-id]').forEach((card) => {
+      const postId = card.getAttribute('data-id') || '';
+      const isOwn = guestOpen && ownIds.includes(postId);
+      const delBtns = card.querySelectorAll('.card-action-btn.del');
+      const editBtns = card.querySelectorAll('.card-action-btn.edit');
+
+      if (isAdmin) {
+        delBtns.forEach((b) => { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
+        editBtns.forEach((b) => b.style.removeProperty('display'));
+      } else if (isOwn) {
+        delBtns.forEach((b) => { b.style.removeProperty('display'); b.dataset.guestAllowed = 'true'; });
+        editBtns.forEach((b) => b.style.setProperty('display', 'none', 'important'));
+      } else if (guestOpen) {
+        delBtns.forEach((b) => { b.style.setProperty('display', 'none', 'important'); b.dataset.guestAllowed = 'false'; });
+        editBtns.forEach((b) => b.style.setProperty('display', 'none', 'important'));
+      } else {
+        delBtns.forEach((b) => { b.style.removeProperty('display'); b.dataset.guestAllowed = 'false'; });
+        editBtns.forEach((b) => b.style.removeProperty('display'));
+      }
+    });
+  }
+
+  document.addEventListener('submit', (e) => {
+    if (e.target && e.target.id === 'tab-post' && isGuestOpen() && !sessionStorage.getItem(ADMIN_SESSION_KEY)) awaitingNewPost = true;
+  }, true);
+
+  memoriesCol.orderBy('createdAt', 'desc').limit(1).onSnapshot((snap) => {
+    if (awaitingNewPost && !snap.empty) { addOwnId(snap.docs[0].id); awaitingNewPost = false; setTimeout(applyCardGuards, 150); }
+  });
+
+  document.addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('.card-action-btn.del');
+    if (delBtn && !sessionStorage.getItem(ADMIN_SESSION_KEY) && isGuestOpen()) {
+      const card = delBtn.closest('.memory-card[data-id]');
+      const postId = card ? card.getAttribute('data-id') : '';
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (delBtn.dataset.guestAllowed === 'true' && postId && getOwnIds().includes(postId)) {
+        if (confirm('Bạn muốn xóa kỷ niệm bạn vừa đăng này?')) {
+          try { await memoriesCol.doc(postId).delete(); } catch (err) { alert('Không thể xóa bài viết lúc này!'); }
+        }
+      }
+    }
+  }, true);
+
+  if (timelineEl) new MutationObserver(applyCardGuards).observe(timelineEl, { childList: true });
+})();
+
+// === 12. THANH ĐỊNH VỊ DÒNG THỜI GIAN MINI ===
+(function initMiniTimelineTracker() {
+  if (!timelineEl) return;
   const tracker = document.createElement('aside');
   tracker.id = 'miniTimelineTracker';
   tracker.className = 'mini-timeline-tracker';
@@ -2259,53 +2231,35 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
   const totalEl = document.getElementById('mttTotal');
 
   function updateTracker() {
-    const skin = document.body.getAttribute('data-skin') || 'minimal';
-    const timelineEl = document.getElementById('timeline');
-    if (!timelineEl || !ALLOWED_SKINS.includes(skin)) {
-      tracker.classList.remove('is-visible');
-      return;
-    }
-
     const rect = timelineEl.getBoundingClientRect();
     const viewH = window.innerHeight;
-    const inTimeline = rect.top < viewH * 0.72 && rect.bottom > viewH * 0.25;
-
-    if (!inTimeline) {
+    if (rect.top >= viewH * 0.72 || rect.bottom <= viewH * 0.25) {
       tracker.classList.remove('is-visible');
       return;
     }
-
     tracker.classList.add('is-visible');
-
-    // Tính % tiến độ cuộn qua vùng #timeline
     const totalScrollable = Math.max(1, rect.height - viewH * 0.45);
     const scrolled = Math.min(totalScrollable, Math.max(0, viewH * 0.35 - rect.top));
     const pct = Math.round((scrolled / totalScrollable) * 100);
-
     fillEl.style.height = pct + '%';
     thumbEl.style.top = pct + '%';
 
-    // Xác định thẻ kỷ niệm đang nằm ở tầm mắt để nhảy số chương
     const cards = timelineEl.querySelectorAll('.memory-card');
     if (cards.length > 0) {
       totalEl.textContent = String(cards.length).padStart(2, '0');
       let activeIdx = 0;
       const focusLine = viewH * 0.45;
-      cards.forEach((card, idx) => {
-        if (card.getBoundingClientRect().top <= focusLine) activeIdx = idx;
-      });
+      cards.forEach((card, idx) => { if (card.getBoundingClientRect().top <= focusLine) activeIdx = idx; });
       chapterEl.textContent = String(activeIdx + 1).padStart(2, '0');
     }
   }
 
   window.addEventListener('scroll', updateTracker, { passive: true });
   window.addEventListener('resize', updateTracker, { passive: true });
-
-  const observer = new MutationObserver(updateTracker);
-  observer.observe(document.body, { attributes: true, attributeFilter: ['data-skin'] });
-  setInterval(updateTracker, 800);
+  new MutationObserver(updateTracker).observe(timelineEl, { childList: true });
 })();
-// === MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR (NỐI KHÍT 20 MÀU, 13 THEME, HẠT BAY, ÂM THANH) ===
+
+// === 13. MENU ĐIỀU KHIỂN TẬP TRUNG TRÊN TOPBAR ===
 (function initUnifiedTopbarMenu() {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
@@ -2324,6 +2278,7 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
           '<button type="button" class="td-action-btn" id="menuAddMemBtn">＋ Thêm kỷ niệm</button>' +
           '<button type="button" class="td-action-btn" id="menuSettingsBtn">⚙ Cài đặt</button>' +
         '</div>' +
+        '<button type="button" class="td-action-btn td-full-btn" id="menuEditTextsBtn">✎ Sửa tiêu đề & tên hiển thị</button>' +
       '</div>' +
       '<div class="td-section">' +
         '<div class="td-label">Trải nghiệm & Hiệu ứng</div>' +
@@ -2347,118 +2302,31 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
         '<div class="td-label">20 Bảng màu</div>' +
         '<div class="td-colors-grid" id="menuColorsSlot"></div>' +
       '</div>' +
+      '<div id="menuAdminContactFooter" class="td-admin-contact">' +
+        '<span>Liên hệ admin</span>' +
+        '<p style="margin-top:6px;font-size:12.5px;color:#7a6a60;">Email: <a href="mailto:themomento.vn@gmail.com" style="color:inherit;text-decoration:underline;">themomento.vn@gmail.com</a></p>' +
+      '</div>' +
     '</div>';
 
   topbar.appendChild(menuWrap);
-
   const menuBtn = document.getElementById('unifiedMenuBtn');
   const dropdown = document.getElementById('unifiedMenuDropdown');
 
-  // Bấm vào nút Menu để bật/tắt; bấm bên trong dropdown thì giữ nguyên không đóng
-  menuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isOpen = dropdown.classList.toggle('is-open');
-    menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    syncOuterControls();
-  });
-
-  dropdown.addEventListener('click', (e) => {
-    e.stopPropagation();
-  });
-
-    document.addEventListener('click', (e) => {
-    if (!e.isTrusted) return;
-    if (!menuWrap.contains(e.target)) {
-      dropdown.classList.remove('is-open');
-      menuBtn.setAttribute('aria-expanded', 'false');
-    }
-  });
-
-
-  // 1. Nút Thêm kỷ niệm & Cài đặt (tự tìm mọi thẻ button/a/div bên ngoài và kích hoạt chuẩn)
-  function clickOuterControl(regex) {
-    const candidates = Array.from(
-      document.querySelectorAll('button, a, [role="button"], [id*="add" i], [id*="mem" i], [id*="set" i], [class*="fab" i], [class*="btn" i]')
-    );
-    const target = candidates.find((el) => {
-      if (menuWrap.contains(el)) return false;
-      const info = [
-        el.textContent,
-        el.id,
-        el.className,
-        el.getAttribute('title'),
-        el.getAttribute('aria-label')
-      ].join(' ');
-      return regex.test(info);
-    });
-    if (target) {
-      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      target.click();
-    }
-  }
-
-  document.getElementById('menuAddMemBtn').addEventListener('click', () => {
-    dropdown.classList.remove('is-open');
-    clickOuterControl(/thêm kỷ niệm|thêm mới|add.?mem|new.?mem/i);
-  });
-
-  document.getElementById('menuSettingsBtn').addEventListener('click', () => {
-    dropdown.classList.remove('is-open');
-    clickOuterControl(/cài đặt|thiết lập|setting|config/i);
-  });
-
-    // 2. Nút Âm thanh (gọi thẳng hàm toggleMusic() & biến isMusicPlaying gốc ở dòng 66, 312)
-  const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
-  function updateMusicLabel() {
+  function syncOuterControls() {
     const isOn = typeof isMusicPlaying !== 'undefined' ? isMusicPlaying : (bgMusic && !bgMusic.paused);
-    menuMusicBtn.textContent = isOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
-    menuMusicBtn.classList.toggle('is-active', Boolean(isOn));
-  }
-  menuMusicBtn.addEventListener('click', () => {
-    if (typeof toggleMusic === 'function') {
-      toggleMusic();
+    const menuMusicBtn = document.getElementById('menuMusicToggleBtn');
+    if (menuMusicBtn) {
+      menuMusicBtn.textContent = isOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+      menuMusicBtn.classList.toggle('is-active', Boolean(isOn));
     }
-    setTimeout(updateMusicLabel, 120);
-  });
 
-
-
-  // 3. Nút Hạt bay (nối thẳng .ambient-toggle-btn, giữ nguyên menu)
-  const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
-  function updateParticleLabel() {
     const outerP = document.querySelector('.ambient-toggle-btn');
     const isOff = outerP ? outerP.classList.contains('off') : false;
-    menuParticleBtn.textContent = isOff ? '🚫 Hạt bay: Tắt' : '✦ Hạt bay: Bật';
-    menuParticleBtn.classList.toggle('is-active', !isOff);
-  }
-  menuParticleBtn.addEventListener('click', () => {
-    const outerP = document.querySelector('.ambient-toggle-btn');
-    if (outerP) outerP.click();
-    setTimeout(updateParticleLabel, 80);
-  });
-
-  // 4. Nút Copy link & Tải QR (nối thẳng 2 nút dưới đồng hồ, giữ nguyên menu)
-  document.getElementById('menuCopyLinkBtn').addEventListener('click', function () {
-    const outerCopy = Array.from(document.querySelectorAll('button')).find(
-      (b) => !menuWrap.contains(b) && b.textContent.trim().toLowerCase() === 'copy link'
-    );
-    if (outerCopy) outerCopy.click();
-    else navigator.clipboard?.writeText(window.location.href);
-    this.textContent = '✅ Đã copy link';
-    setTimeout(() => { this.textContent = '🔗 Copy link'; }, 1800);
-  });
-
-  document.getElementById('menuDownloadQrBtn').addEventListener('click', () => {
-    const outerQr = Array.from(document.querySelectorAll('button')).find(
-      (b) => !menuWrap.contains(b) && b.textContent.trim().toLowerCase().includes('tải qr')
-    );
-    if (outerQr) outerQr.click();
-  });
-
-  // 5. Đưa thanh 13 giao diện (.skin-switcher-bar) & bảng 20 màu (#themePanel) vào Menu
-  function syncOuterControls() {
-    updateMusicLabel();
-    updateParticleLabel();
+    const menuParticleBtn = document.getElementById('menuParticleToggleBtn');
+    if (menuParticleBtn) {
+      menuParticleBtn.textContent = isOff ? '🚫 Hạt bay: Tắt' : '✦ Hạt bay: Bật';
+      menuParticleBtn.classList.toggle('is-active', !isOff);
+    }
 
     const skinsSlot = document.getElementById('menuSkinsSlot');
     const skinsSec = document.getElementById('menuSkinsSection');
@@ -2477,386 +2345,156 @@ new MutationObserver(syncFriendPostUI).observe(backdrop, { attributes: true, att
     }
   }
 
-  setInterval(syncOuterControls, 400);
-})();
-// === THÊM DÒNG CHỮ "LIÊN HỆ ADMIN" Ở DƯỚI CÙNG MENU ===
-(function addAdminContactFooterToMenu() {
-  const dropdown = document.getElementById('unifiedMenuDropdown');
-  if (!dropdown || document.getElementById('menuAdminContactFooter')) return;
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dropdown.classList.toggle('is-open');
+    menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    syncOuterControls();
+  });
 
-  const footer = document.createElement('div');
-  footer.id = 'menuAdminContactFooter';
-  footer.className = 'td-admin-contact';
-  // Sau này muốn gắn link chỉ cần đổi <span> thành <a href="LINK_CUA_BAN" target="_blank">Liên hệ admin</a>
-   footer.innerHTML = '<span>Liên hệ admin</span>' +
-    '<p style="margin-top: 6px; font-size: 12.5px; color: #7a6a60;">Email: <a href="mailto:themomento.vn@gmail.com" style="color: inherit; text-decoration: underline;">themomento.vn@gmail.com</a></p>';
+  dropdown.addEventListener('click', (e) => e.stopPropagation());
 
-
-  dropdown.appendChild(footer);
-})();
-// === NÂNG CẤP MỤC "BẢN THÂN", 2 TIÊU ĐỀ GIỚI HẠN KÝ TỰ (30/42) & SỬA CHỮ TRONG MENU ===
-(function initCustomTitlesAndPersonalMode() {
-  // 1. Bổ sung bộ mẫu chữ mặc định cho mục "Bản thân" (personal)
-  if (typeof PURPOSE_TEMPLATES !== 'undefined') {
-    PURPOSE_TEMPLATES.personal = {
-      icon: '✦',
-      coverEyebrow: 'NHẬT KÝ & HÀNH TRÌNH RIÊNG',
-      coverLine1: 'My Quiet,',
-      coverLine2: 'Little World.',
-      coverSub: 'NƠI LƯU GIỮ NHỮNG THÁNG NĂM TRƯỞNG THÀNH',
-      heroKicker: 'MY PERSONAL ARCHIVE',
-      heroHtml: 'Những <em>khoảnh khắc</em> của riêng mình',
-      counterTag: '✦ HÀNH TRÌNH BẢN THÂN ✦',
-      counterUnit: 'ngày trưởng thành',
-      ending: 'Mỗi ngày trôi qua đều là một trang viết đáng trân trọng của chính mình.'
-    };
-  }
-
-  // Hàm định dạng & áp dụng 2 tiêu đề tùy chỉnh lên trang bìa + trang kỷ niệm
-  function applyCustomRoomTitles(cfg) {
-    if (!cfg) return;
-    const h1 = document.querySelector('#cover h1, .cover-title');
-    if (h1 && cfg.customCoverTitle && cfg.customCoverTitle.trim()) {
-      const raw1 = cfg.customCoverTitle.trim();
-      const words1 = raw1.split(/\s+/);
-      h1.innerHTML = '';
-      if (words1.length >= 2) {
-        const mid = Math.ceil(words1.length / 2);
-        h1.appendChild(document.createTextNode(words1.slice(0, mid).join(' ')));
-        h1.appendChild(document.createElement('br'));
-        const em = document.createElement('em');
-        em.textContent = words1.slice(mid).join(' ');
-        h1.appendChild(em);
-      } else {
-        h1.textContent = raw1;
-      }
-    }
-
-    const heroTitleEl = document.querySelector('#memories h1, .hero-title');
-    if (heroTitleEl && cfg.customHeroTitle && cfg.customHeroTitle.trim()) {
-      const raw2 = cfg.customHeroTitle.trim();
-      const words2 = raw2.split(/\s+/);
-      heroTitleEl.innerHTML = '';
-      if (words2.length >= 3) {
-        const startEm = Math.floor(words2.length / 3);
-        const endEm = Math.max(startEm + 1, Math.ceil((words2.length * 2) / 3));
-        heroTitleEl.appendChild(document.createTextNode(words2.slice(0, startEm).join(' ') + ' '));
-        const em = document.createElement('em');
-        em.textContent = words2.slice(startEm, endEm).join(' ');
-        heroTitleEl.appendChild(em);
-        if (endEm < words2.length) {
-          heroTitleEl.appendChild(document.createTextNode(' ' + words2.slice(endEm).join(' ')));
-        }
-      } else {
-        heroTitleEl.textContent = raw2;
-      }
-    }
-  }
-
-  // Chặn và nâng cấp hàm applyRoomConfig gốc để luôn hiển thị 2 tiêu đề tùy chỉnh
-  if (typeof applyRoomConfig === 'function') {
-    const origApplyRoomConfig = applyRoomConfig;
-    window.applyRoomConfig = function (cfg) {
-      origApplyRoomConfig(cfg);
-      applyCustomRoomTitles(cfg);
-    };
-  }
-  setTimeout(() => {
-    if (typeof currentRoomConfig !== 'undefined') applyCustomRoomTitles(currentRoomConfig);
-  }, 500);
-
-  // 2. Nâng cấp hộp thoại "Khởi tạo kỷ niệm" ở trang gốc (thêm mục Bản thân + 2 ô Tiêu đề 30 & 42 ký tự)
-  let pendingCustomCover = '';
-  let pendingCustomHero = '';
-
-  function enhanceCreateModal() {
-    const submitBtn = Array.from(document.querySelectorAll('button')).find(
-      (b) => b.textContent.includes('Tạo không gian kỷ niệm')
-    );
-    if (!submitBtn || document.getElementById('customTitlesBox')) return;
-
-    const modalForm = submitBtn.parentElement;
-
-    // Thêm nút "✦ Bản thân" vào hàng chọn mục đích
-    const familyBtn = Array.from(modalForm.querySelectorAll('button')).find(
-      (b) => b.textContent.includes('Gia đình')
-    );
-    if (familyBtn && familyBtn.parentElement && !modalForm.querySelector('[data-purpose="personal"]')) {
-      const purposeRow = familyBtn.parentElement;
-      purposeRow.classList.add('purpose-grid-4');
-
-      const personalBtn = familyBtn.cloneNode(true);
-      personalBtn.setAttribute('data-purpose', 'personal');
-      personalBtn.textContent = '✦ Bản thân';
-      personalBtn.classList.remove('active', 'selected');
-      purposeRow.appendChild(personalBtn);
-
-      // Đồng bộ trạng thái chọn giữa 4 nút mục đích
-      const allPurposeBtns = Array.from(purposeRow.querySelectorAll('button'));
-      allPurposeBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          allPurposeBtns.forEach((b) => b.classList.remove('active', 'selected'));
-          btn.classList.add('active');
-          const isPersonal = btn === personalBtn;
-          const labels = modalForm.querySelectorAll('label');
-          if (labels[0]) labels[0].textContent = isPersonal ? 'Tên của bạn' : 'Tên của bạn';
-          if (labels[1]) labels[1].textContent = isPersonal ? 'Biệt danh / Khẩu hiệu riêng' : 'Tên người ấy';
-        });
-      });
-    }
-
-    // Chèn 2 ô nhập Tiêu đề 1 (30 ký tự) và Tiêu đề 2 (42 ký tự) ngay trên ô Mật khẩu quản trị
-    const inputs = modalForm.querySelectorAll('input');
-    const pinInput = inputs[inputs.length - 1];
-    const targetAnchor = pinInput ? (pinInput.previousElementSibling || pinInput) : submitBtn;
-
-    const box = document.createElement('div');
-    box.id = 'customTitlesBox';
-    box.className = 'custom-titles-box';
-    box.innerHTML =
-      '<div class="ct-field">' +
-        '<div class="ct-head"><label for="initCoverTitleInput">Tiêu đề trang bìa (tùy chọn)</label><span id="initCoverCount">0/30</span></div>' +
-        '<input type="text" id="initCoverTitleInput" maxlength="30" placeholder="Mặc định: Good Times, Crazy Friends.">' +
-      '</div>' +
-      '<div class="ct-field">' +
-        '<div class="ct-head"><label for="initHeroTitleInput">Tiêu đề trang kỷ niệm (tùy chọn)</label><span id="initHeroCount">0/42</span></div>' +
-        '<input type="text" id="initHeroTitleInput" maxlength="42" placeholder="Mặc định: Những khoảnh khắc không thể quên">' +
-      '</div>';
-
-    modalForm.insertBefore(box, targetAnchor);
-
-    const c1 = document.getElementById('initCoverTitleInput');
-    const c2 = document.getElementById('initHeroTitleInput');
-    c1.addEventListener('input', () => {
-      document.getElementById('initCoverCount').textContent = c1.value.length + '/30';
-      pendingCustomCover = c1.value.trim();
-    });
-    c2.addEventListener('input', () => {
-      document.getElementById('initHeroCount').textContent = c2.value.length + '/42';
-      pendingCustomHero = c2.value.trim();
-    });
-
-    // Ghi nhận lựa chọn "Bản thân" & 2 tiêu đề trước khi gửi tạo phòng lên Firebase
-    submitBtn.addEventListener('click', () => {
-      pendingCustomCover = c1.value.trim();
-      pendingCustomHero = c2.value.trim();
-      const personalActive = modalForm.querySelector('[data-purpose="personal"].active');
-      if (personalActive) {
-        window.__selectedPersonalPurpose = true;
-      } else {
-        window.__selectedPersonalPurpose = false;
-      }
-    }, true);
-  }
-
-  // Tự động gắn thêm customCoverTitle, customHeroTitle và purpose='personal' khi tạo phòng mới trên Firebase
-  if (typeof db !== 'undefined' && db && db.collection) {
-    const origCollection = db.collection.bind(db);
-    db.collection = function (colName) {
-      const colRef = origCollection(colName);
-      if (colName === 'rooms' && !colRef.__wrappedCustomTitles) {
-        const origDoc = colRef.doc.bind(colRef);
-        colRef.doc = function (docId) {
-          const docRef = origDoc(docId);
-          const origSet = docRef.set.bind(docRef);
-          docRef.set = function (payload, opts) {
-            if (payload && typeof payload === 'object') {
-              if (window.__selectedPersonalPurpose) payload.purpose = 'personal';
-              if (pendingCustomCover) payload.customCoverTitle = pendingCustomCover.slice(0, 30);
-              if (pendingCustomHero) payload.customHeroTitle = pendingCustomHero.slice(0, 42);
-            }
-            return origSet(payload, opts);
-          };
-          return docRef;
-        };
-        colRef.__wrappedCustomTitles = true;
-      }
-      return colRef;
-    };
-  }
-
-  setInterval(enhanceCreateModal, 500);
-
-  // 3. Thêm nút "✎ Sửa tiêu đề & tên" vào bên trong Menu & hộp thoại chỉnh sửa trực tiếp
-  function injectEditTitlesInMenu() {
-    const dropdown = document.getElementById('unifiedMenuDropdown');
-    const addBtn = document.getElementById('menuAddMemBtn');
-    if (!dropdown || !addBtn || document.getElementById('menuEditTextsBtn')) return;
-
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.id = 'menuEditTextsBtn';
-    editBtn.className = 'td-action-btn td-full-btn';
-    editBtn.textContent = '✎ Sửa tiêu đề & tên hiển thị';
-    addBtn.parentElement.parentElement.appendChild(editBtn);
-
-    editBtn.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
+    if (!menuWrap.contains(e.target)) {
       dropdown.classList.remove('is-open');
-      openEditTitlesModal();
-    });
-  }
-
-          // Cho phép khách tự chọn đoạn nghiêng & đổi màu bằng cặp dấu *...* (ví dụ: Cùng lưu giữ *những tháng năm sum vầy*)
-  function formatUserTypedTitle(text) {
-    if (!text) return '';
-    const safe = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // Nếu khách đặt chữ trong cặp dấu *...* -> biến thành <em>...</em>
-    if (/\*[^*]+\*/.test(safe)) {
-      return safe.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      menuBtn.setAttribute('aria-expanded', 'false');
     }
+  });
 
-    // Dự phòng: nếu không dùng *...* nhưng có dấu phẩy (cho Tiêu đề 1 trang bìa) -> đổi màu phần sau dấu phẩy
-    const commaIdx = safe.indexOf(',');
-    if (commaIdx !== -1 && commaIdx < safe.length - 1) {
-      const part1 = safe.slice(0, commaIdx + 1);
-      const part2 = safe.slice(commaIdx + 1);
-      return `${part1}<em>${part2}</em>`;
-    }
+  document.getElementById('menuAddMemBtn').addEventListener('click', () => {
+    dropdown.classList.remove('is-open');
+    const fabBtn = document.querySelector('.admin-fab');
+    if (fabBtn) fabBtn.click();
+  });
 
-    return safe;
-  }
+  document.getElementById('menuSettingsBtn').addEventListener('click', () => {
+    dropdown.classList.remove('is-open');
+    const fabBtn = document.querySelector('.admin-fab');
+    if (fabBtn) fabBtn.click();
+    setTimeout(() => {
+      const dateTab = document.querySelector('.modal-tab[data-tab="date"]');
+      if (dateTab) dateTab.click();
+    }, 60);
+  });
 
+  document.getElementById('menuEditTextsBtn').addEventListener('click', () => {
+    dropdown.classList.remove('is-open');
+    openEditTitlesModal();
+  });
 
-  // Câu mặc định gắn sẵn <em> cố định cho từng gói (không ảnh hưởng khi khách gõ chữ mới)
-  const DEFAULT_HERO_HTML = {
-    basic: 'Vài <em>kỷ niệm</em> của hai bọn mình',
-    married: 'Cùng đi qua những<em> tháng năm hạnh phúc</em>',
-    extended: 'Cùng lưu giữ những<em> tháng năm sum vầy</em>'
-  };
+  document.getElementById('menuMusicToggleBtn').addEventListener('click', () => {
+    if (typeof toggleMusic === 'function') toggleMusic();
+    setTimeout(syncOuterControls, 120);
+  });
 
-  function applyCustomTitlesDirect(t1, t2) {
-    const coverEl = document.querySelector('.cover-title');
-    if (coverEl && t1) {
-      coverEl.innerHTML = formatUserTypedTitle(t1);
-    }
+  document.getElementById('menuParticleToggleBtn').addEventListener('click', () => {
+    const outerP = document.querySelector('.ambient-toggle-btn');
+    if (outerP) outerP.click();
+    setTimeout(syncOuterControls, 80);
+  });
 
-    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
-    const purpose = cfg.purpose || 'love';
-    const tier = cfg.tier || 'basic';
+  document.getElementById('menuCopyLinkBtn').addEventListener('click', function () {
+    const outerCopy = document.getElementById('quickCopyBtn');
+    if (outerCopy) outerCopy.click();
+    else if (navigator.clipboard) navigator.clipboard.writeText(window.location.href);
+    this.textContent = '✅ Đã copy link';
+    setTimeout(() => { this.textContent = '🔗 Copy link'; }, 1800);
+  });
 
-        const heroEl = document.querySelector('.memories-title');
+  document.getElementById('menuDownloadQrBtn').addEventListener('click', () => {
+    const outerQr = document.getElementById('downloadQrBtn');
+    if (outerQr) outerQr.click();
+  });
 
+  setTimeout(syncOuterControls, 200);
+})();
 
-    if (!heroEl) return;
-
-    if (t2 && t2.trim()) {
-      heroEl.innerHTML = formatUserTypedTitle(t2.trim());
-        } else if (purpose !== 'friends' && DEFAULT_HERO_HTML[tier]) {
-      heroEl.innerHTML = DEFAULT_HERO_HTML[tier];
-    }
-
-  }
-
-  setInterval(() => {
-    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || null;
-    if (cfg) {
-      applyCustomTitlesDirect(cfg.customCoverTitle, cfg.customHeroTitle);
-    }
-  }, 800);
-
-
-
-   function openEditTitlesModal() {
-    let modal = document.getElementById('editRoomTextsModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'editRoomTextsModal';
-      modal.className = 'edit-texts-backdrop';
-      modal.innerHTML =
-        '<div class="edit-texts-card">' +
-          '<div class="et-header"><h3>Sửa tiêu đề & tên hiển thị</h3><button type="button" id="closeEditTextsBtn">✕</button></div>' +
-          '<div class="ct-field"><label>Tên hiển thị 1</label><input type="text" id="editName1Input" maxlength="24"></div>' +
-          '<div class="ct-field"><label>Tên hiển thị 2 / Biệt danh</label><input type="text" id="editName2Input" maxlength="24"></div>' +
-          '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 1 (Trang bìa)</label><span id="editCoverCount">0/30</span></div><input type="text" id="editCoverTitleInput" maxlength="30" placeholder="Để trống nếu dùng mặc định"></div>' +
-          '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 2 (Trang kỷ niệm)</label><span id="editHeroCount">0/42</span></div><input type="text" id="editHeroTitleInput" maxlength="42" placeholder="Để trống nếu dùng mặc định"></div>' +
-                '<small style="display:block;margin-top:4px;margin-bottom:8px;color:#888;font-size:12px;">Mẹo: Dùng *...* ở cả Tiêu đề 1 & 2 để in nghiêng đổi màu (VD: Vài *kỷ niệm* của đôi mình)</small>' +
-
-
+// === 14. HỘP THOẠI SỬA TIÊU ĐỀ & TÊN HIỂN THỊ TRỰC TIẾP ===
+function openEditTitlesModal() {
+  let modal = document.getElementById('editRoomTextsModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'editRoomTextsModal';
+    modal.className = 'edit-texts-backdrop';
+    modal.innerHTML =
+      '<div class="edit-texts-card">' +
+        '<div class="et-header"><h3>Sửa tiêu đề & tên hiển thị</h3><button type="button" id="closeEditTextsBtn">✕</button></div>' +
+        '<div class="ct-field"><label>Tên hiển thị 1</label><input type="text" id="editName1Input" maxlength="24"></div>' +
+        '<div class="ct-field"><label>Tên hiển thị 2 / Biệt danh</label><input type="text" id="editName2Input" maxlength="24"></div>' +
+        '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 1 (Trang bìa)</label><span id="editCoverCount">0/30</span></div><input type="text" id="editCoverTitleInput" maxlength="30" placeholder="Để trống nếu dùng mặc định"></div>' +
+        '<div class="ct-field"><div class="ct-head"><label>Tiêu đề 2 (Trang kỷ niệm)</label><span id="editHeroCount">0/42</span></div><input type="text" id="editHeroTitleInput" maxlength="42" placeholder="Để trống nếu dùng mặc định"></div>' +
+        '<small style="display:block;margin-top:4px;margin-bottom:8px;color:#888;font-size:12px;">Mẹo: Dùng *...* ở cả Tiêu đề 1 & 2 để in nghiêng đổi màu (VD: Vài *kỷ niệm* của đôi mình)</small>' +
         '<div class="ct-field"><label>Mật khẩu quản trị riêng của phòng</label><input type="password" id="editTextsPinInput" placeholder="Nhập mật khẩu để lưu..."></div>' +
-          '<button type="button" id="saveEditTextsBtn" class="et-save-btn">Lưu thay đổi</button>' +
-        '</div>';
-      document.body.appendChild(modal);
+        '<button type="button" id="saveEditTextsBtn" class="et-save-btn">Lưu thay đổi</button>' +
+      '</div>';
+    document.body.appendChild(modal);
 
-      document.getElementById('closeEditTextsBtn').addEventListener('click', () => {
-        modal.classList.remove('is-open');
-      });
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('is-open');
-      });
-
-      const ec1 = document.getElementById('editCoverTitleInput');
-      const ec2 = document.getElementById('editHeroTitleInput');
-      ec1.addEventListener('input', () => {
-        document.getElementById('editCoverCount').textContent = ec1.value.length + '/30';
-      });
-      ec2.addEventListener('input', () => {
-        document.getElementById('editHeroCount').textContent = ec2.value.length + '/42';
-      });
-
-      document.getElementById('saveEditTextsBtn').addEventListener('click', async function () {
-        const pin = document.getElementById('editTextsPinInput').value.trim();
-        if (typeof activeAdminPin !== 'undefined' && activeAdminPin && pin !== activeAdminPin) {
-          alert('Mật khẩu quản trị phòng chưa đúng!');
-          return;
-        }
-        const n1 = document.getElementById('editName1Input').value.trim();
-        const n2 = document.getElementById('editName2Input').value.trim();
-        const t1 = ec1.value.trim().slice(0, 30);
-        const t2 = ec2.value.trim().slice(0, 42);
-
-        const updateData = {
-          customCoverTitle: t1,
-          customHeroTitle: t2
-        };
-        if (n1) updateData.name1 = n1;
-        if (n2) updateData.name2 = n2;
-
-                if (typeof roomRef !== 'undefined' && roomRef) {
-          this.textContent = 'Đang lưu...';
-          try {
-            await roomRef.update(updateData);
-            if (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) {
-              currentRoomConfig.customCoverTitle = t1;
-              currentRoomConfig.customHeroTitle = t2;
-            }
-            applyCustomTitlesDirect(t1, t2);
-            modal.classList.remove('is-open');
-          } catch (err) {
-            alert('Không lưu được: ' + err.message);
-          } finally {
-            this.textContent = 'Lưu thay đổi';
-          }
-        } else {
-          if (typeof currentRoomConfig !== 'undefined') {
-            currentRoomConfig.customCoverTitle = t1;
-            currentRoomConfig.customHeroTitle = t2;
-            applyRoomConfig(currentRoomConfig);
-          }
-          if (n1 && n2 && typeof applyCoupleNames === 'function') applyCoupleNames(n1, n2);
-          applyCustomTitlesDirect(t1, t2);
-          modal.classList.remove('is-open');
-        }
-      });
-    }
-
-    const cfg = (typeof currentRoomConfig !== 'undefined' && currentRoomConfig) || {};
-    const namesText = (document.querySelector('.topbar-names')?.textContent || '').split(/[♥✦⌂]/);
-    document.getElementById('editName1Input').value = (namesText[0] || '').trim();
-    document.getElementById('editName2Input').value = (namesText[1] || '').trim();
+    document.getElementById('closeEditTextsBtn').addEventListener('click', () => modal.classList.remove('is-open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('is-open'); });
 
     const ec1 = document.getElementById('editCoverTitleInput');
     const ec2 = document.getElementById('editHeroTitleInput');
-    ec1.value = cfg.customCoverTitle || '';
-    ec2.value = cfg.customHeroTitle || '';
-    document.getElementById('editCoverCount').textContent = ec1.value.length + '/30';
-    document.getElementById('editHeroCount').textContent = ec2.value.length + '/42';
-    document.getElementById('editTextsPinInput').value = '';
-    modal.classList.add('is-open');
+    ec1.addEventListener('input', () => { document.getElementById('editCoverCount').textContent = ec1.value.length + '/30'; });
+    ec2.addEventListener('input', () => { document.getElementById('editHeroCount').textContent = ec2.value.length + '/42'; });
+
+    document.getElementById('saveEditTextsBtn').addEventListener('click', async function () {
+      const pin = document.getElementById('editTextsPinInput').value.trim();
+      if (activeAdminPin && pin !== activeAdminPin) {
+        alert('Mật khẩu quản trị phòng chưa đúng!');
+        return;
+      }
+      const isPersonal = currentRoomConfig.purpose === 'personal';
+      const n1 = document.getElementById('editName1Input').value.trim();
+      const n2 = isPersonal ? 'Me' : document.getElementById('editName2Input').value.trim();
+      const t1 = ec1.value.trim().slice(0, 30);
+      const t2 = ec2.value.trim().slice(0, 42);
+
+      const updateData = { customCoverTitle: t1, customHeroTitle: t2 };
+      if (n1) updateData.name1 = n1;
+      if (n2) updateData.name2 = n2;
+
+      if (roomRef) {
+        this.textContent = 'Đang lưu...';
+        try {
+          await roomRef.update(updateData);
+          currentRoomConfig.customCoverTitle = t1;
+          currentRoomConfig.customHeroTitle = t2;
+          applyCustomTitlesDirect(t1, t2);
+          modal.classList.remove('is-open');
+        } catch (err) {
+          alert('Không lưu được: ' + err.message);
+        } finally {
+          this.textContent = 'Lưu thay đổi';
+        }
+      } else {
+        currentRoomConfig.customCoverTitle = t1;
+        currentRoomConfig.customHeroTitle = t2;
+        applyRoomConfig(currentRoomConfig);
+        if (n1 && n2) applyCoupleNames(n1, n2);
+        applyCustomTitlesDirect(t1, t2);
+        modal.classList.remove('is-open');
+      }
+    });
   }
 
-  setInterval(injectEditTitlesInMenu, 600);
-})();
+  const isPersonal = currentRoomConfig.purpose === 'personal';
+  const n1Input = document.getElementById('editName1Input');
+  const n2Input = document.getElementById('editName2Input');
+  const n1Group = n1Input ? n1Input.closest('.ct-field') : null;
+  const n2Group = n2Input ? n2Input.closest('.ct-field') : null;
+
+  if (n1Input) n1Input.value = window.currentRoomName1 || '';
+  if (n2Input) n2Input.value = isPersonal ? 'Me' : (window.currentRoomName2 || '');
+  if (n1Group) n1Group.querySelector('label').textContent = isPersonal ? 'Tên hiển thị' : 'Tên hiển thị 1';
+  if (n2Group) n2Group.style.display = isPersonal ? 'none' : '';
+
+  const ec1 = document.getElementById('editCoverTitleInput');
+  const ec2 = document.getElementById('editHeroTitleInput');
+  ec1.value = currentRoomConfig.customCoverTitle || '';
+  ec2.value = currentRoomConfig.customHeroTitle || '';
+  document.getElementById('editCoverCount').textContent = ec1.value.length + '/30';
+  document.getElementById('editHeroCount').textContent = ec2.value.length + '/42';
+  document.getElementById('editTextsPinInput').value = '';
+  modal.classList.add('is-open');
+}
